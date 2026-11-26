@@ -1,0 +1,14 @@
+# Walk Tracker cloud relay: https://walk-tracker.<your-subdomain>.workers.dev
+name = "walk-tracker"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "RELAY"
+class_name = "Relay"
+
+# SQLite-backed Durable Objects are available on the free plan
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Relay"]

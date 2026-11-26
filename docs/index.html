@@ -111,6 +111,14 @@
   .lv-map { position: relative; width: 100%; max-width: 480px; flex: 1; min-height: 170px; margin: 20px 0 26px;
     border-radius: 24px; overflow: hidden; background: #e9eedb; }
   #follow { position: absolute; right: 12px; bottom: 12px; z-index: 2; }
+
+  /* You-are-here marker: dot + heading beam */
+  .me-mk { width: 120px; height: 120px; pointer-events: none; }
+  .me-mk .beam { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .3s; }
+  .me-mk.no-heading .beam { opacity: 0; }
+  .me-mk .me-dot { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px;
+    border-radius: 50%; background: var(--route); border: 3px solid #fff;
+    box-shadow: 0 0 0 8px rgba(59, 111, 223, .16), 0 2px 6px rgba(0, 0, 0, .25); }
   .lv-ctrl { display: flex; gap: 56px; }
   .lv-btn { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; transition: transform .15s, opacity .2s; }
   .lv-btn:active { transform: scale(.94); }
@@ -197,9 +205,28 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
-if (params.get('server') !== null) {                     // ?server=https://xxxx.trycloudflare.com
+// Garmin relay in the cloud (cloud/ folder, Cloudflare Workers): used when no other server is set,
+// so Garmin mode works with the PC switched off. Its secret key is NOT in this public file:
+// it arrives once via a private link (…/?key=…) and is kept in this browser.
+const CLOUD_SERVER = 'https://walk-tracker.walk-tracker-relay.workers.dev';
+if (params.get('server') !== null) {                     // ?server=https://…  (empty = back to default)
   const s = params.get('server').trim().replace(/\/+$/, '');
   s ? store.set('garminServer', s) : store.del('garminServer');
+}
+if (params.get('key') !== null) {                        // ?key=…  private link from setup
+  const k = params.get('key').trim();
+  k ? store.set('garminKey', k) : store.del('garminKey');
+}
+if (params.has('key') || params.has('server')) {         // don't leave the key in the address bar / history
+  params.delete('key'); params.delete('server');
+  history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash);
+}
+// Every Garmin request goes through here so the secret key is always attached.
+function api(base, path, opts = {}) {
+  const key = store.get('garminKey', '');
+  const headers = { ...(opts.headers || {}) };
+  if (key) headers['X-Key'] = key;
+  return fetch(base + path, { cache: 'no-store', ...opts, headers });
 }
 
 // ---- Formatting ---------------------------------------------------------------------------------
@@ -275,10 +302,6 @@ map.on('load', () => {
   map.addSource('start', { type: 'geojson', data: EMPTY });
   map.addLayer({ id: 'start', type: 'circle', source: 'start',
     paint: { 'circle-radius': 6, 'circle-color': '#2e7d4f', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
-  map.addSource('me', { type: 'geojson', data: EMPTY });
-  map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 18, 'circle-color': PAL.route, 'circle-opacity': .18 } });
-  map.addLayer({ id: 'me', type: 'circle', source: 'me',
-    paint: { 'circle-radius': 8, 'circle-color': PAL.route, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
   mapReady = true;
   render();
   if (mode === 'idle') fitRoute(false); else followNow(true);
@@ -289,6 +312,25 @@ pinEl.innerHTML = '<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 
 pinEl.style.filter = 'drop-shadow(0 4px 6px rgba(0,0,0,.2))';
 const pin = new maplibregl.Marker({ element: pinEl, anchor: 'bottom' });
 
+// "You are here": blue dot + a light beam pointing where you face (like Google Maps).
+// The marker rotates with the map, so the beam always points at the real-world heading.
+const meEl = document.createElement('div');
+meEl.className = 'me-mk';
+meEl.innerHTML = '<svg class="beam" viewBox="0 0 120 120"><defs><radialGradient id="bm" cx="60" cy="60" r="56" gradientUnits="userSpaceOnUse">'
+  + '<stop offset="0" stop-color="#3b6fdf" stop-opacity=".55"/><stop offset="1" stop-color="#3b6fdf" stop-opacity="0"/></radialGradient></defs>'
+  + '<path d="M60 60 L32 11.5 A56 56 0 0 1 88 11.5 Z" fill="url(#bm)"/></svg><div class="me-dot"></div>';
+const meMarker = new maplibregl.Marker({ element: meEl, rotationAlignment: 'map', pitchAlignment: 'map' });
+let meShown = false;
+function setMe(pos) {
+  if (!pos) { if (meShown) { meMarker.remove(); meShown = false; } return; }
+  meMarker.setLngLat(pos);
+  if (!meShown) { meMarker.addTo(map); meShown = true; }
+}
+function setHeading(deg) {
+  meEl.classList.toggle('no-heading', deg == null);
+  if (deg != null) meMarker.setRotation(deg);
+}
+
 const toLngLat = ([lat, lon]) => [lon, lat];
 const lineOf = c => c.length > 1 ? { type: 'Feature', geometry: { type: 'LineString', coordinates: c } } : EMPTY;
 const pointOf = c => c ? { type: 'Feature', geometry: { type: 'Point', coordinates: c } } : EMPTY;
@@ -296,8 +338,57 @@ function draw(route, start, me, end) {
   if (!mapReady) return;
   map.getSource('route').setData(lineOf(route));
   map.getSource('start').setData(pointOf(start));
-  map.getSource('me').setData(pointOf(me));
+  setMe(me);
   if (end) pin.setLngLat(end).addTo(map); else pin.remove();
+}
+
+// ---- Heading (degrees from north) ----------------------------------------------------------------
+// Phone: the compass (needs permission on iPhone, asked when ▶ is pressed); while walking without a
+// compass, the GPS direction of travel. Garmin: the watch's GPS heading, or the direction of the trail.
+let compass = null, compassAt = 0, compassOn = false;
+function smoothAngle(prev, next, k = 0.25) {
+  if (prev == null) return next;
+  const d = ((next - prev + 540) % 360) - 180;          // shortest way round
+  return (prev + d * k + 360) % 360;
+}
+function onOrientation(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;          // iPhone
+  else if (e.absolute && e.alpha != null) h = 360 - e.alpha;                            // Android
+  if (h == null || isNaN(h)) return;
+  const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  compass = smoothAngle(compass, (h + screenAngle + 360) % 360);
+  compassAt = Date.now();
+  setHeading(currentHeading());
+}
+function startCompass() {                                // must run inside a tap (iPhone permission)
+  if (compassOn || DEMO || typeof DeviceOrientationEvent === 'undefined') return;
+  compassOn = true;
+  const listen = () => window.addEventListener('ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', onOrientation, true);
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    DeviceOrientationEvent.requestPermission().then(s => { if (s === 'granted') listen(); }).catch(() => {});
+  } else listen();
+}
+function bearing(a, b) {                                 // [lat, lon] -> degrees
+  const r = Math.PI / 180, y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r);
+  const x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+function trailHeading(trail) {
+  return trail && trail.length > 1 ? bearing(trail[trail.length - 2], trail[trail.length - 1]) : null;
+}
+function currentHeading() {
+  const src = activeSource();
+  if (src === 'phone') {
+    if (compass != null && Date.now() - compassAt < 3000) return compass;
+    if (fix && fix.heading != null && !isNaN(fix.heading) && fix.speed > 0.6) return fix.heading;
+    return ph && ph.state === 'rec' ? trailHeading(ph.points) : null;
+  }
+  if (src === 'garmin') {
+    if (gLive.hdg != null && gLive.speed > 0.4) return gLive.hdg;
+    return gLive.paused ? null : trailHeading(gLive.trail);
+  }
+  return null;
 }
 
 // ---- App state ------------------------------------------------------------------------------------
@@ -321,6 +412,8 @@ function phSave() { if (ph) store.set('currentWalk', ph); }
 function phStart() {
   if (!geo) return toast('เบราว์เซอร์นี้ไม่รองรับ GPS');
   if (!window.isSecureContext && !DEMO) return toast('ต้องเปิดเว็บผ่าน https:// จึงจะใช้ GPS ได้');
+  startCompass();                                       // first, while still inside the tap
+  follow = true;                                        // lock the map onto you as soon as GPS answers
   const now = Date.now();
   ph = { state: 'rec', start: now, accum: 0, segStart: now, points: [], dist: 0, hist: [], brk: false, lastAt: now };
   phSave();
@@ -342,7 +435,7 @@ function stopGeo() { if (geoId !== null) { geo.clearWatch(geoId); geoId = null; 
 
 function onFix(p) {
   const c = p.coords;
-  fix = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, speed: c.speed, at: Date.now() };
+  fix = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, speed: c.speed, heading: c.heading, at: Date.now() };
   geoErr = null;
   if (!ph) return;
   if (ph.state === 'rec' && c.accuracy <= MAX_ACC) addPoint([+c.latitude.toFixed(6), +c.longitude.toFixed(6)]);
@@ -407,7 +500,7 @@ function demoGeo() {
       const tick = () => {
         const a = (Date.now() - t0) / 1000 * 1.4 / R + Math.sin(Date.now() / 7000) * .02;
         ok({ coords: { latitude: lat0 + R * Math.sin(a) / 111320, longitude: lon0 + R * Math.cos(a) / (111320 * Math.cos(lat0 * Math.PI / 180)),
-          accuracy: 5, speed: 1.4 } });
+          accuracy: 5, speed: 1.4, heading: ((-a * 180 / Math.PI) % 360 + 360) % 360 } });
       };
       tick(); timer = setInterval(tick, 1000);
       return 1;
@@ -420,27 +513,39 @@ function demoGeo() {
  * GARMIN MODE: only the watch can start it; this page shows it live and can pause / stop it.
  * ================================================================================================ */
 let API = null;                 // Garmin server base URL ('' = the server that served this page)
-let gStatus = 'none';           // none | offline | online | live
+let gStatus = 'none';           // none | offline | needkey | online | live
 let gLive = null, gClock = null, gLastId = null, pending = null;
 
+// Order: a server you set yourself, then the PC server if it served this page, then the cloud relay.
 async function findServer() {
   const saved = store.get('garminServer', null);
-  for (const base of saved ? [saved, ''] : ['']) {
+  const bases = [...new Set([saved, '', CLOUD_SERVER].filter(b => b !== null && (b !== '' || location.protocol.startsWith('http'))))];
+  let needKey = false;
+  for (const base of bases) {
+    if (base === '' && /github\.io$/.test(location.hostname)) continue;   // GitHub Pages has no /api
     try {
-      const r = await fetch(base + '/api/live', { cache: 'no-store' });
+      const r = await api(base, '/api/live');
+      if (r.status === 401) { needKey = true; API = base; continue; }
       if (r.ok && (r.headers.get('content-type') || '').includes('json')) { API = base; gStatus = 'online'; renderBar(); return; }
     } catch {}
   }
-  API = null;
-  gStatus = saved ? 'offline' : 'none';
+  if (!needKey) API = null;
+  gStatus = needKey ? 'needkey' : (saved || CLOUD_SERVER) ? 'offline' : 'none';
   renderBar();
 }
 
+let lastPoll = 0;
 async function pollGarmin() {
-  if (API === null) return;
+  if (API === null || gStatus === 'needkey' || document.hidden) return;
+  // Every second during a Garmin walk, otherwise every 5 s (keeps the free cloud tier comfortable).
+  if (!gLive && Date.now() - lastPoll < 5000) return;
+  lastPoll = Date.now();
   let d;
-  try { d = await (await fetch(API + '/api/live', { cache: 'no-store' })).json(); }
-  catch { gStatus = 'offline'; renderBar(); return; }
+  try {
+    const r = await api(API, '/api/live');
+    if (r.status === 401) { gStatus = 'needkey'; renderBar(); return; }
+    d = await r.json();
+  } catch { gStatus = 'offline'; renderBar(); return; }
   const isLive = d.id && d.active && d.age < LIVE_TIMEOUT;
   if (!isLive) {
     gStatus = 'online';
@@ -476,26 +581,31 @@ async function gCommand(cmd) {
   pending = { cmd, at: Date.now() };
   render();
   try {
-    await fetch(API + '/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd }) });
+    await api(API, '/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd }) });
   } catch { pending = null; toast('ส่งคำสั่งไม่ได้'); render(); }
 }
 
 function renderBar() {
   const bar = $('gbar');
   bar.dataset.s = gStatus;
-  const where = API === null ? '' : API === '' ? location.host : API.replace(/^https?:\/\//, '');
+  const where = API === null ? '' : API === '' ? location.host : API === CLOUD_SERVER ? 'คลาวด์' : API.replace(/^https?:\/\//, '');
   $('gtext').textContent =
     gStatus === 'live' ? `⌚ Garmin: กำลังเดิน · อัปเดตล่าสุด ${Math.round(gLive.age)} วิที่แล้ว`
     : gStatus === 'online' ? `⌚ Garmin: เชื่อมต่อแล้ว · รอเริ่มจากนาฬิกา · ${where}`
+    : gStatus === 'needkey' ? '⌚ Garmin: ต้องใส่รหัส · แตะเพื่อใส่รหัส'
     : gStatus === 'offline' ? '⌚ Garmin: เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ · แตะเพื่อแก้'
-    : '⌚ Garmin: ยังไม่ได้เชื่อมต่อ · แตะเพื่อใส่ที่อยู่เซิร์ฟเวอร์';
+    : '⌚ Garmin: ยังไม่ได้เชื่อมต่อ · แตะเพื่อตั้งค่า';
 }
 $('gbar').onclick = async () => {
-  const cur = store.get('garminServer', '');
-  const v = prompt('ที่อยู่ Garmin server (เช่น https://xxxx.trycloudflare.com)\nเว้นว่าง = ใช้เครื่องที่เปิดเว็บนี้', cur);
-  if (v === null) return;
-  const s = v.trim().replace(/\/+$/, '');
-  s ? store.set('garminServer', s) : store.del('garminServer');
+  if (gStatus !== 'needkey') {
+    const cur = store.get('garminServer', '');
+    const v = prompt('ที่อยู่ Garmin server\nเว้นว่าง = ค่าเริ่มต้น (คลาวด์ หรือเครื่องที่เปิดเว็บนี้)', cur);
+    if (v === null) return;
+    const s = v.trim().replace(/\/+$/, '');
+    s ? store.set('garminServer', s) : store.del('garminServer');
+  }
+  const k = prompt('รหัส Garmin (จากลิงก์ตั้งค่า) · เว้นว่างถ้าไม่มี', store.get('garminKey', ''));
+  if (k !== null) k.trim() ? store.set('garminKey', k.trim()) : store.del('garminKey');
   await findServer();
   refresh();
 };
@@ -568,15 +678,18 @@ async function select(source, id) {
   selected = source + ':' + id;
   renderList();
   if (source === 'phone') current = store.get('walks', []).find(w => w.id === id) || null;
-  else { try { current = await (await fetch(API + '/api/walks/' + id)).json(); current.source = 'garmin'; } catch { current = null; } }
+  else { try { current = await (await api(API, '/api/walks/' + id)).json(); current.source = 'garmin'; } catch { current = null; } }
   render();
   fitRoute();
 }
 async function refresh() {
   const local = store.get('walks', []).map(w => ({ id: w.id, start: w.start, duration: w.duration, distance: w.distance, source: 'phone' }));
   let remote = [];
-  if (API !== null) {
-    try { remote = (await (await fetch(API + '/api/walks', { cache: 'no-store' })).json()).map(w => ({ ...w, source: 'garmin' })); } catch {}
+  if (API !== null && gStatus !== 'needkey') {
+    try {
+      const r = await api(API, '/api/walks');
+      if (r.ok) remote = (await r.json()).map(w => ({ ...w, source: 'garmin' }));
+    } catch {}
   }
   walks = local.concat(remote).sort((a, b) => b.start - a.start);
   const keys = walks.map(keyOf);
@@ -589,7 +702,7 @@ async function refresh() {
 $('del').onclick = async () => {
   if (!current || !confirm('ลบการเดินนี้?')) return;
   if (current.source === 'phone') store.set('walks', store.get('walks', []).filter(w => w.id !== current.id));
-  else await fetch(API + '/api/walks/' + current.id, { method: 'DELETE' }).catch(() => {});
+  else await api(API, '/api/walks/' + current.id, { method: 'DELETE' }).catch(() => {});
   selected = null; current = null;
   render(); refresh();
 };
@@ -630,6 +743,7 @@ function drawLive() {
   if (mode !== 'live' || !src) return;
   const trail = (src === 'phone' ? ph.points : gLive.trail).map(toLngLat);
   draw(shown ? trail.concat([shown]) : trail, trail[0] || shown, shown, null);
+  setHeading(shown ? currentHeading() : null);
 }
 setInterval(() => {                                       // smooth timer between GPS / watch updates
   if (mode !== 'live') return;
@@ -655,7 +769,13 @@ function moveDot(to, source) {
   const now = performance.now();
   const interval = lastPointAt ? Math.min(4000, Math.max(500, now - lastPointAt)) : 0;
   lastPointAt = now;
-  if (!shown || !interval) { shown = to; anim = null; drawLive(); followNow(); return; }
+  if (!shown || !interval) {
+    const first = !shown;
+    shown = to; anim = null; drawLive();
+    if (first && follow && mode === 'live') map.jumpTo({ center: to, zoom: 17 });   // lock onto you right away
+    else followNow();
+    return;
+  }
   anim = { from: shown, to, start: now, dur: interval };
   requestAnimationFrame(step);
   followNow();
@@ -671,7 +791,7 @@ function followNow(jump = false) {
   if (!mapReady || mode !== 'live' || !follow) return;
   const target = anim ? anim.to : shown;
   if (!target) return;
-  map.easeTo({ center: target, zoom: map.getZoom() < 14 ? 16 : map.getZoom(), duration: jump ? 600 : (anim ? anim.dur : 600), easing: t => t });
+  map.easeTo({ center: target, zoom: map.getZoom() < 14 ? 17 : map.getZoom(), duration: jump ? 600 : (anim ? anim.dur : 600), easing: t => t });
 }
 $('follow').onclick = () => { follow = true; followNow(true); render(); };
 map.on('dragstart', () => { if (mode === 'live') { follow = false; render(); } });
@@ -721,9 +841,13 @@ render();
 findServer().then(() => { refresh(); pollGarmin(); });
 setInterval(pollGarmin, 1000);
 setInterval(() => {
-  if (API !== null) refresh();
-  else if (store.get('garminServer', null)) findServer();      // retry a configured server that was down
-}, 5000);
+  if (document.hidden) return;
+  if (API !== null && gStatus !== 'needkey') refresh();
+  else if (store.get('garminServer', null) || CLOUD_SERVER) findServer();   // retry a server that was down
+}, 15000);
+document.addEventListener('visibilitychange', () => {        // back on the page: catch up right away
+  if (!document.hidden && API !== null) { lastPoll = 0; pollGarmin(); refresh(); }
+});
 </script>
 </body>
 </html>

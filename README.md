@@ -1,5 +1,7 @@
 # Walk Tracker (web app + Garmin Venu 4 41mm)
 
+Live app: **https://cclearus.github.io/walk-tracker/**
+
 A phone web app that tracks walks on a light-green map, in two modes:
 
 | | 📱 Phone mode (default) | ⌚ Garmin mode |
@@ -7,66 +9,73 @@ A phone web app that tracks walks on a light-green map, in two modes:
 | Start | ▶ on the web app | **only** START on the watch |
 | GPS from | the phone | the watch (live every 3 s) |
 | Pause / stop | web app | web app or watch |
-| Walks saved | in the phone's browser | on the PC (`pc/walks/`) |
-| Needs the PC server | no | yes |
+| Walks saved | in the phone's browser | in the cloud relay (or `pc/walks/` with the PC server) |
+| Needs the PC | no | no (cloud relay) |
 
-A thin **Garmin status bar** at the top shows the server connection: grey = not set up,
-green = connected, green ring = watch walking, yellow = server unreachable. Tap it to set the server address.
+Garmin mode runs **without the PC**: watch → phone (Bluetooth, Garmin Connect app) → internet →
+cloud relay (Cloudflare Worker) ← web app on the phone. The relay needs a **secret key** (walks are
+location history). The key is never in this repository: the watch gets it from its private beta build or
+its settings, and a browser gets it once from a private link `…/walk-tracker/?key=…`.
+
+A thin **Garmin status bar** at the top of the app shows the connection: grey = not set up,
+green = connected, green ring = watch walking, yellow = unreachable, "ต้องใส่รหัส" = key needed.
+Tap it to set a server address and key.
 
 ```
 docs/            the web app (what GitHub Pages publishes)
-  index.html       app: both modes, map, history
+  index.html       app: both modes, map, history, heading beam
   preview.html     phone-size frames for testing on the PC (with Demo GPS)
-source/          watch app (Monkey C): Session.mc has SERVER_URL at the top
+cloud/           cloud relay: Cloudflare Worker + Durable Object (same API as pc/server.py)
+  src/index.js     the relay
+  wrangler.toml    deploy config  (npx wrangler deploy)
+  login.bat        Cloudflare sign-in helper
+source/          watch app (Monkey C)
+resources/       watch strings, icon, settings "Server URL" + "Key"
+                 (resources/properties/properties.xml holds the defaults incl. the key: NOT on GitHub,
+                  copy properties.example.xml)
 pc/
-  server.py        receives watch walks + live updates, relays pause/stop, serves docs/
-  walks/           Garmin walks (not uploaded to GitHub, see .gitignore)
+  server.py        optional local server (same API, no key), serves docs/
   sample-walk.gpx  60-minute fake walk for the simulator
-run.bat          build watch app + start server + simulator + preview page
-tunnel.bat       free HTTPS address for the PC server (Cloudflare quick tunnel)
+run.bat          build watch app + start PC server + simulator + preview page
+tunnel.bat       temporary public HTTPS address for the PC server
+HANDOFF.md       full project state and notes for continuing work (also for Claude)
 ```
 
 ## Test on the PC
 1. `run.bat` opens http://localhost:8765/preview (phone-size frames).
 2. **Phone mode:** "Demo GPS" is on by default (a PC has no GPS): press ▶, watch it walk, pause, stop.
-   Walks land in the history with 📱.
 3. **Garmin mode:** in the simulator load `pc/sample-walk.gpx` (Data Source: FIT/GPX Playable File → Load
-   File → ▶ bottom-left), press START on the watch. The page switches to the Garmin screen by itself.
+   File → ▶ bottom-left), press START on the watch. The watch build sends to the cloud relay by default;
+   the page shows it once it has the key (private link, or tap the status bar).
 
-## Test on your phone
-Phones only allow GPS on **https://** pages. Two free options:
+## Phone
+Open the private link once (it stores the key and removes it from the address bar), then use
+https://cclearus.github.io/walk-tracker/ normally. "Add to Home Screen" gives an app icon.
+Phone mode: keep the screen on while walking; browsers pause GPS for pages when the screen locks.
+Pressing ▶ locks the map onto you; the blue beam shows where you face (compass; iPhone asks permission).
 
-**A. Quick test, no account: Cloudflare tunnel**
-1. Double-click `tunnel.bat`. Wait for a line like `https://some-random-words.trycloudflare.com`.
-2. Open that address on your phone (any network, mobile data works too). Both modes work.
-3. The address changes every time. Anyone who has it can see your Garmin walks. Close the window to stop.
+## Put the app on the real watch (no USB): Connect IQ beta app
+A beta app is uploaded to the Connect IQ Store but **only your Garmin account can see it**. It skips
+Garmin's review and installs over Bluetooth from your phone.
+1. Build the package: VS Code **Ctrl+Shift+P → Monkey C: Export Project**, or
+   `monkeyc -e -r -f monkey.jungle -o bin\WalkTracker.iq -y %USERPROFILE%\.garmin\developer_key.der`
+2. https://apps.garmin.com/developer/ (same Garmin account as the watch) → **Upload an App** →
+   `bin\WalkTracker.iq` → tick **Beta App** → name/description → submit.
+3. Phone: **Connect IQ** app (same account) → find *Walk Tracker* → **Install**. It syncs over Bluetooth.
+4. Server URL and Key are already built in (cloud relay). They can be changed in the phone app:
+   Walk Tracker → Settings.
+5. Updates: export a new `.iq`, upload as a new version of the same beta app. Keep
+   `%USERPROFILE%\.garmin\developer_key.der`: updates must be signed with the same key.
 
-**B. Permanent free hosting: GitHub Pages** (phone mode works anywhere, even with the PC off)
-1. Create a free account at github.com, then a **new public repository** (e.g. `walk-tracker`).
-2. Upload this project (`git push`, or drag the files into the GitHub web page). `.gitignore` keeps your
-   walks, build output and keys out.
-3. Repository → **Settings → Pages** → Source: *Deploy from a branch*, Branch: `main`, folder: **/docs** → Save.
-4. After ~1 minute the app is at `https://<your-name>.github.io/walk-tracker/`. Open it on the phone,
-   "Add to Home Screen" for an app-like icon.
-5. Garmin mode from GitHub Pages: start `tunnel.bat` on the PC, then tap the Garmin status bar and paste
-   the tunnel address (or open `…github.io/walk-tracker/?server=https://xxxx.trycloudflare.com`).
+The phone must be connected to the watch (Garmin Connect app) during a walk for live updates; the final
+upload retries with RETRY if it was offline.
 
-**Phone-mode limits (all web apps):** keep the screen on while walking. The app asks the phone to keep
-it awake, but if you lock the screen or switch apps, the browser pauses GPS. The walk continues when you
-come back, and the timer keeps counting. A walk in progress survives a page reload.
+## Cloud relay
+- Deploy: `cd cloud && npx wrangler deploy` (account login: `login.bat`).
+- Key: `npx wrangler secret put API_KEY`. Pipe it without a newline: `printf %s "KEY" | npx wrangler secret put API_KEY`.
+- Free plan: 100k requests/day. The page polls every 5 s when idle (1 s during a walk) and stops while hidden.
 
-## Garmin details
-- Live: the watch sends position, distance, time, speed and heart rate every 3 s (`LIVE_EVERY`).
-  The pause / stop buttons on the web queue a command, which rides back to the watch in the reply to its
-  next update (≤ 3 s). Paused time and movement are not counted.
-- Memory on the watch: the route is packed at 8 bytes/point in one buffer (max 12 KB, thinned if a walk
-  is very long), sent in 100-point pieces at STOP, then freed. RETRY resumes a failed upload.
-- Simulator: **Settings → Use Device HTTPS Requirements** must be off (already set in
-  `%APPDATA%\Garmin\ConnectIQ\simulator.ini`), otherwise sends fail with `-1001`.
-
-### Real watch
-Requests from a real watch go through the Garmin Connect app on your phone and **must be HTTPS**.
-Put the `tunnel.bat` address into `SERVER_URL` in `source/Session.mc`, build with
-**Monkey C: Build for Device**, and copy the `.prg` to `GARMIN\APPS` on the watch over USB.
-Quick-tunnel addresses change on every start. For a fixed address, use a free Cloudflare account with a
-named tunnel, or host `server.py` on any HTTPS server.
+## Simulator notes
+- **Settings → Use Device HTTPS Requirements** must be off for the plain-http PC server
+  (set in `%APPDATA%\Garmin\ConnectIQ\simulator.ini`: `UseHttpsRequirements=0`), otherwise `-1001`.
+- GPX playback reports GPS accuracy "poor"; the app accepts poor fixes (filters jitter and jumps itself).

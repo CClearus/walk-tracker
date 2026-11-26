@@ -1,4 +1,4 @@
-"""Walk Tracker PC server.
+﻿"""Walk Tracker PC server.
 
 Receives walks and live updates from the watch, relays pause/stop from the website,
 and serves the web app in ../docs.
@@ -56,6 +56,7 @@ def update_live(body: dict):
             speed=0.0 if paused else ((dist - d0) / (t - t0) if t > t0 else 0.0),  # m/s over ~15 s
             avg=dist / t if t else 0.0,
             gpsSpeed=body.get("spd"),
+            hdg=body.get("hdg"),  # watch heading, degrees from north
             hr=body.get("hr"),
             paused=paused,
             updated=time.time(),
@@ -153,7 +154,7 @@ class Handler(BaseHTTPRequestHandler):
         # Lets the web app hosted elsewhere (e.g. GitHub Pages) talk to this server through a tunnel.
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Key")
 
     def do_OPTIONS(self):  # CORS preflight
         self.send_response(204)

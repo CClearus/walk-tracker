@@ -1,4 +1,5 @@
 import Toybox.Activity;
+import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Communications;
 import Toybox.Lang;
@@ -8,10 +9,41 @@ import Toybox.Time;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
-// The PC server. In the simulator, localhost reaches server.py on this PC.
-// On the real watch the request goes through your phone, so it must be a public HTTPS URL
-// (see README.md).
-const SERVER_URL = "http://127.0.0.1:8765";
+// The PC server address comes from the app setting "Server URL" (resources/properties.xml),
+// editable on the phone in the Connect IQ / Garmin Connect app without reinstalling.
+// Default http://127.0.0.1:8765 = server.py on this PC, for the simulator. A real watch talks
+// through your phone and needs a public HTTPS address (tunnel.bat), see README.md.
+const DEFAULT_SERVER = "http://127.0.0.1:8765";
+
+function serverUrl() as String {
+    var v = Application.Properties.getValue("serverUrl");
+    if (v instanceof String && v.length() > 7) {
+        var last = v.substring(v.length() - 1, v.length());
+        var trimmed = v.substring(0, v.length() - 1);
+        if (last != null && last.equals("/") && trimmed != null) {
+            return trimmed;                      // drop a trailing slash
+        }
+        return v;
+    }
+    return DEFAULT_SERVER;
+}
+
+// Request options with the secret key (setting "Key"); the cloud relay refuses requests without it.
+function jsonPostOptions() as {
+        :method as Communications.HttpRequestMethod,
+        :headers as Dictionary,
+        :responseType as Communications.HttpResponseContentType } {
+    var headers = { "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON } as Dictionary<Object, Object>;
+    var key = Application.Properties.getValue("apiKey");
+    if (key instanceof String && key.length() > 0) {
+        headers["X-Key"] = key;
+    }
+    return {
+        :method => Communications.HTTP_REQUEST_METHOD_POST,
+        :headers => headers,
+        :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+    };
+}
 
 enum {
     STATE_IDLE,
@@ -45,6 +77,7 @@ class Session {
     // Latest GPS fix, only kept for the live update (nothing is stored per update)
     private var _pos as Position.Location? = null;
     private var _speed as Float? = null;
+    private var _heading as Float? = null;       // radians, direction of travel from GPS
     private var _ticks as Number = 0;
     private var _liveBusy as Boolean = false;
 
@@ -70,6 +103,7 @@ class Session {
             if (pos != null) {
                 _pos = pos;
                 _speed = info.speed;
+                _heading = info.heading;
                 var deg = pos.toDegrees();
                 track.addPoint(deg[0], deg[1], System.getTimer());
             }
@@ -212,6 +246,10 @@ class Session {
         if (spd != null) {
             params["spd"] = spd;
         }
+        var hdg = _heading;
+        if (hdg != null) {
+            params["hdg"] = ((hdg * 57.29578f).toNumber() + 360) % 360;   // degrees from north
+        }
         var info = Activity.getActivityInfo();
         if (info != null) {
             var hr = info.currentHeartRate;
@@ -220,11 +258,7 @@ class Session {
             }
         }
         _liveBusy = true;
-        Communications.makeWebRequest(SERVER_URL + "/api/live", params, {
-            :method => Communications.HTTP_REQUEST_METHOD_POST,
-            :headers => { "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON },
-            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
-        }, method(:onLiveResponse));
+        Communications.makeWebRequest(serverUrl() + "/api/live", params, jsonPostOptions(), method(:onLiveResponse));
     }
 
     // Errors are ignored: the next update just tries again.
@@ -273,11 +307,7 @@ class Session {
             "dist" => track.distance.toNumber(),
             "pts" => track.getChunk(from, n)
         };
-        Communications.makeWebRequest(SERVER_URL + "/api/walk", params, {
-            :method => Communications.HTTP_REQUEST_METHOD_POST,
-            :headers => { "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON },
-            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
-        }, method(:onResponse));
+        Communications.makeWebRequest(serverUrl() + "/api/walk", params, jsonPostOptions(), method(:onResponse));
     }
 
     function onResponse(code as Number, data as Dictionary or String or Null) as Void {

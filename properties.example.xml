@@ -1,0 +1,5 @@
+<!-- Copy to resources/properties/properties.xml (which stays private, see .gitignore) and fill in. -->
+<properties>
+    <property id="serverUrl" type="string">https://walk-tracker.YOUR-SUBDOMAIN.workers.dev</property>
+    <property id="apiKey" type="string">YOUR-SECRET-KEY</property>
+</properties>

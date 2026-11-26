@@ -6,3 +6,11 @@ pc/walks/
 *.der
 *.pem
 __pycache__/
+
+# cloud relay
+cloud/node_modules/
+cloud/.wrangler/
+cloud/.dev.vars
+# watch defaults contain the private key
+resources/properties/properties.xml
+cloud/.prod-key
