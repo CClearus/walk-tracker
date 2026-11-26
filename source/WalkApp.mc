@@ -10,13 +10,14 @@ class WalkApp extends Application.AppBase {
         AppBase.initialize();
     }
 
-    // GPS starts as soon as the app opens, so it has a fix before you press START.
+    // GPS and the website link start as soon as the app opens, so the watch has a fix (and the
+    // website shows it as connected) before you press START.
     function onStart(state as Dictionary?) as Void {
-        _session.enableGps();
+        _session.open();
     }
 
     function onStop(state as Dictionary?) as Void {
-        _session.disableGps();
+        _session.close();
     }
 
     function getInitialView() as [Views] or [Views, InputDelegates] {

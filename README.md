@@ -4,9 +4,11 @@ Live app: **https://cclearus.github.io/walk-tracker/**
 
 A phone web app that tracks walks on a light-green map, in two modes:
 
+Pick the source with the small **📱 โทรศัพท์ / ⌚ Garmin** switch above ▶.
+
 | | 📱 Phone mode (default) | ⌚ Garmin mode |
 |---|---|---|
-| Start | ▶ on the web app | **only** START on the watch |
+| Start | ▶ on the web app | ▶ on the web app (unlocks once the watch app is open, connected and has GPS), or START on the watch |
 | GPS from | the phone | the watch (live every 3 s) |
 | Pause / stop | web app | web app or watch |
 | Walks saved | in the phone's browser | in the cloud relay (or `pc/walks/` with the PC server) |
@@ -17,9 +19,15 @@ cloud relay (Cloudflare Worker) ← web app on the phone. The relay needs a **se
 location history). The key is never in this repository: the watch gets it from its private beta build or
 its settings, and a browser gets it once from a private link `…/walk-tracker/?key=…`.
 
-A thin **Garmin status bar** at the top of the app shows the connection: grey = not set up,
-green = connected, green ring = watch walking, yellow = unreachable, "ต้องใส่รหัส" = key needed.
-Tap it to set a server address and key.
+A thin **Garmin status bar** at the top of the app shows the real watch state. While the Walk Tracker
+app is open, the watch says "I'm here" every 4 s, so the bar shows "นาฬิกาเชื่อมต่อแล้ว · GPS พร้อม ·
+แบต 81%", or "นาฬิกายังไม่เชื่อมต่อ" if the app is closed or the phone link is down. Tap it to set a
+server address and key.
+
+On the watch, two lights at the top: **GPS** (red = searching, yellow = weak, green = good) and **Web**
+(green = the server answered through the phone). The line under the distance says what's wrong, e.g.
+"Go outside for GPS" or "No phone: open Garmin Connect". Web error **-104** = the watch has no Bluetooth
+link to the phone's Garmin Connect app (the only way a watch app reaches the internet).
 
 ```
 docs/            the web app (what GitHub Pages publishes)

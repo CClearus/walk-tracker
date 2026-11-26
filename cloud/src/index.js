@@ -2,10 +2,11 @@
  * Walk Tracker cloud relay (Cloudflare Worker + one Durable Object).
  * Same API as pc/server.py, so the watch and the web app work with either:
  *
+ *   POST   /api/hello     watch: "I'm here" every 4 s while the app is open -> reply may carry {"cmd": "start"}
  *   POST   /api/live      watch: live update every 3 s  -> reply may carry {"cmd": "pause"|"resume"|"stop"}
  *   POST   /api/walk      watch: finished walk, in chunks of up to 100 points
- *   POST   /api/control   web:   {"cmd": "pause"|"resume"|"stop"} for the watch
- *   GET    /api/live      web:   current live walk ({} if none)
+ *   POST   /api/control   web:   {"cmd": "start"|"pause"|"resume"|"stop"} for the watch
+ *   GET    /api/live      web:   current live walk (if any) + "watch": {age, gps, bat, state} presence
  *   GET    /api/walks     web:   list of saved walks
  *   GET    /api/walks/:id web:   one walk with its points
  *   DELETE /api/walks/:id web:   delete a walk
@@ -46,6 +47,8 @@ export class Relay extends DurableObject {
     super(ctx, env);
     this.live = null;
     this.pending = new Map(); // walk id -> Map(seq -> points)
+    this.watch = null;        // last "I'm here" from the watch app (memory only, no storage writes)
+    this.startAt = 0;         // website pressed ▶ in Garmin mode: deliver "start" with the next hello
     ctx.blockConcurrencyWhile(async () => {
       this.live = (await ctx.storage.get("live")) || null;
     });
@@ -80,7 +83,15 @@ export class Relay extends DurableObject {
       let body;
       try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
       if (!body || typeof body !== "object") return json({ error: "bad json" }, 400);
+      if (p === "/api/hello") {
+        this.seen(body, ["idle", "walking", "paused", "sending", "saved", "failed"][int(body.state)] || "idle");
+        const start = this.startAt && Date.now() - this.startAt < 30000;
+        this.startAt = 0;
+        return json(start ? { ok: true, cmd: "start" } : { ok: true });
+      }
       if (p === "/api/live") {
+        this.seen(body, int(body.paused) ? "paused" : "walking");
+        this.startAt = 0;
         const cmd = await this.updateLive(body);
         return json(cmd ? { ok: true, cmd } : { ok: true });
       }
@@ -124,17 +135,31 @@ export class Relay extends DurableObject {
     return cmd;
   }
 
+  seen(b, state) {
+    this.watch = { seen: Date.now(), gps: int(b.gps), bat: b.bat == null ? null : int(b.bat), state };
+  }
+
   liveView() {
+    const w = this.watch;
+    const presence = {
+      watch: w ? { age: Math.round((Date.now() - w.seen) / 100) / 10, gps: w.gps, bat: w.bat, state: w.state } : null,
+      pendingStart: !!this.startAt && Date.now() - this.startAt < 30000,
+    };
     const s = this.live;
-    if (!s) return {};
+    if (!s) return presence;
     const { hist, cmd, ...out } = s;
     out.pendingCmd = cmd || null;
     out.age = Math.round((Date.now() - s.updated) / 100) / 10; // s since the watch last reported
-    return out;
+    return { ...out, ...presence };
   }
 
   async queue(cmd) {
     const s = this.live;
+    if (cmd === "start") {                                     // only when no walk is running
+      if (s && s.active && Date.now() - s.updated < 60000) return false;
+      this.startAt = Date.now();
+      return true;
+    }
     if (!s || !s.active || !["pause", "resume", "stop"].includes(cmd)) return false;
     s.cmd = cmd;
     await this.ctx.storage.put("live", s);

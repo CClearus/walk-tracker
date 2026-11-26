@@ -26,9 +26,25 @@ pending = {}  # walk id -> {seq: [lat, lon, lat, lon, ...]}
 
 # The walk being recorded right now (in memory only; the saved walk replaces it at STOP).
 live_lock = threading.Lock()
-live = {"session": None}
+live = {"session": None, "watch": None, "start_at": 0.0}  # watch = last "I'm here"; start_at = web pressed ▶
 SPEED_WINDOW = 15  # seconds of history used for "current speed"
 MAX_TRAIL = 3000
+WATCH_STATES = ["idle", "walking", "paused", "sending", "saved", "failed"]
+
+
+def watch_seen(body: dict, state: str) -> None:
+    live["watch"] = {"seen": time.time(), "gps": int(body.get("gps") or 0),
+                     "bat": body.get("bat"), "state": state}
+
+
+def hello(body: dict):
+    """The watch app is open (not walking). Returns "start" if the website pressed ▶ in Garmin mode."""
+    s = int(body.get("state") or 0)
+    with live_lock:
+        watch_seen(body, WATCH_STATES[s] if 0 <= s < len(WATCH_STATES) else "idle")
+        start = live["start_at"] and time.time() - live["start_at"] < 30
+        live["start_at"] = 0.0
+        return "start" if start else None
 
 
 def update_live(body: dict):
@@ -36,6 +52,8 @@ def update_live(body: dict):
     wid, t, dist = int(body["id"]), int(body.get("t", 0)), int(body.get("dist", 0))
     paused = bool(body.get("paused"))
     with live_lock:
+        watch_seen(body, "paused" if paused else "walking")
+        live["start_at"] = 0.0
         s = live["session"]
         if s is None or s["id"] != wid:
             s = live["session"] = {"id": wid, "start": wid, "trail": [], "hist": [], "active": True}
@@ -72,6 +90,11 @@ def update_live(body: dict):
 def queue_command(cmd: str) -> bool:
     with live_lock:
         s = live["session"]
+        if cmd == "start":  # only when no walk is running; delivered with the watch's next hello
+            if s is not None and s.get("active") and time.time() - s["updated"] < 60:
+                return False
+            live["start_at"] = time.time()
+            return True
         if s is None or not s.get("active") or cmd not in ("pause", "resume", "stop"):
             return False
         s["cmd"] = cmd
@@ -80,12 +103,19 @@ def queue_command(cmd: str) -> bool:
 
 def get_live() -> dict:
     with live_lock:
+        w = live["watch"]
+        presence = {
+            "watch": None if w is None else {"age": round(time.time() - w["seen"], 1), "gps": w["gps"],
+                                             "bat": w["bat"], "state": w["state"]},
+            "pendingStart": bool(live["start_at"]) and time.time() - live["start_at"] < 30,
+        }
         s = live["session"]
         if s is None:
-            return {}
+            return presence
         out = {k: v for k, v in s.items() if k not in ("hist", "cmd")}
         out["pendingCmd"] = s.get("cmd")
         out["age"] = round(time.time() - s["updated"], 1)  # seconds since the watch last reported
+        out.update(presence)
         return out
 
 
@@ -188,11 +218,19 @@ class Handler(BaseHTTPRequestHandler):
         self._send(404, {"error": "not found"})
 
     def do_POST(self):
-        if self.path not in ("/api/walk", "/api/live", "/api/control"):
+        if self.path not in ("/api/walk", "/api/live", "/api/control", "/api/hello"):
             return self._send(404, {"error": "not found"})
         length = int(self.headers.get("Content-Length", 0))
         if length <= 0 or length > MAX_BODY:
             return self._send(413, {"error": "bad size"})
+        if self.path == "/api/hello":
+            try:
+                cmd = hello(json.loads(self.rfile.read(length)))
+            except (ValueError, TypeError, AttributeError):
+                return self._send(400, {"error": "bad json"})
+            if cmd:
+                print("sent 'start' to the watch")
+            return self._send(200, {"ok": True, "cmd": cmd} if cmd else {"ok": True})
         if self.path == "/api/live":
             try:
                 cmd = update_live(json.loads(self.rfile.read(length)))

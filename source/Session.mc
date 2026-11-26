@@ -9,10 +9,9 @@ import Toybox.Time;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
-// The PC server address comes from the app setting "Server URL" (resources/properties.xml),
-// editable on the phone in the Connect IQ / Garmin Connect app without reinstalling.
-// Default http://127.0.0.1:8765 = server.py on this PC, for the simulator. A real watch talks
-// through your phone and needs a public HTTPS address (tunnel.bat), see README.md.
+// The server address comes from the app setting "Server URL" (resources/properties/properties.xml),
+// editable on the phone in the Connect IQ app without reinstalling. A real watch reaches the internet
+// only through the Garmin Connect app on the phone (Bluetooth) and needs an HTTPS address.
 const DEFAULT_SERVER = "http://127.0.0.1:8765";
 
 function serverUrl() as String {
@@ -54,11 +53,13 @@ enum {
     STATE_FAILED
 }
 
-// Holds the walk state: stopwatch, GPS, track, live updates and final upload.
+// Holds the walk state: stopwatch, GPS, track, connection to the website and final upload.
 class Session {
 
     private const CHUNK = 100;                   // points per upload request (keeps each request small)
-    private const LIVE_EVERY = 3;                // seconds between live updates to the website
+    private const LIVE_EVERY = 3;                // s between live updates while walking
+    private const HELLO_EVERY = 4;               // s between "watch is here" signals while the app is open
+    private const NET_STALE = 15000;             // ms without a good reply before "Web" turns red
 
     var state as Number = STATE_IDLE;
     var gpsQuality as Number = Position.QUALITY_NOT_AVAILABLE;
@@ -67,31 +68,68 @@ class Session {
     var sentChunks as Number = 0;
     var totalChunks as Number = 0;
     var errorCode as Number = 0;
+    var netCode as Number = 0;                   // last reply code from the server (-104 = no phone)
 
     private var _accumMs as Number = 0;          // walking time before the current (unpaused) segment
     private var _segStart as Number = 0;         // getTimer() when the current segment started
     private var _startEpoch as Number = 0;
     private var _timer as Timer.Timer? = null;
     private var _lastPress as Number? = null;
+    private var _lastNetOk as Number? = null;    // getTimer() of the last good reply
 
     // Latest GPS fix, only kept for the live update (nothing is stored per update)
     private var _pos as Position.Location? = null;
     private var _speed as Float? = null;
     private var _heading as Float? = null;       // radians, direction of travel from GPS
     private var _ticks as Number = 0;
-    private var _liveBusy as Boolean = false;
+    private var _netBusy as Boolean = false;
 
     function initialize() {
     }
 
-    // ---- GPS -------------------------------------------------------------
+    // ---- App open / close ------------------------------------------------------
 
-    function enableGps() as Void {
-        Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
+    // Called when the app opens: GPS on, and one 1-second timer for the clock and the website link.
+    function open() as Void {
+        enableGps();
+        var t = new Timer.Timer();
+        t.start(method(:onTick), 1000, true);
+        _timer = t;
+        sendHello();
     }
 
-    function disableGps() as Void {
+    function close() as Void {
+        var t = _timer;
+        if (t != null) {
+            t.stop();
+            _timer = null;
+        }
         Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
+    }
+
+    // ---- GPS -------------------------------------------------------------
+
+    // Use every satellite system the watch has (multi-band if possible): a much faster first fix
+    // than GPS alone. Older devices fall back to the simple call.
+    private function enableGps() as Void {
+        if (Position has :hasConfigurationSupport) {
+            var configs = [
+                Position.CONFIGURATION_GPS_GLONASS_GALILEO_BEIDOU_L1_L5,
+                Position.CONFIGURATION_GPS_GLONASS_GALILEO_BEIDOU_L1,
+                Position.CONFIGURATION_GPS_GALILEO,
+                Position.CONFIGURATION_GPS
+            ];
+            for (var i = 0; i < configs.size(); i++) {
+                if (Position.hasConfigurationSupport(configs[i])) {
+                    Position.enableLocationEvents({
+                        :acquisitionType => Position.LOCATION_CONTINUOUS,
+                        :configuration => configs[i]
+                    }, method(:onPosition));
+                    return;
+                }
+            }
+        }
+        Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
     }
 
     function onPosition(info as Position.Info) as Void {
@@ -111,7 +149,21 @@ class Session {
         WatchUi.requestUpdate();
     }
 
-    // ---- Start / stop ------------------------------------------------------
+    function gpsReady() as Boolean {
+        return gpsQuality >= Position.QUALITY_POOR;
+    }
+
+    // True when the server answered recently (needs the phone's Garmin Connect app + internet).
+    function online() as Boolean {
+        var t = _lastNetOk;
+        if (t == null) {
+            return false;
+        }
+        var age = System.getTimer() - t;
+        return age >= 0 && age < NET_STALE;
+    }
+
+    // ---- Buttons -------------------------------------------------------------
 
     // Main button: START -> STOP -> (sending) -> START again. RESUME when paused, RETRY if the upload failed.
     function onButton() as Void {
@@ -152,6 +204,8 @@ class Session {
         return state == STATE_RECORDING || state == STATE_PAUSED || state == STATE_SENDING;
     }
 
+    // ---- Walk ----------------------------------------------------------------
+
     private function start() as Void {
         track.begin();
         elapsedMs = 0;
@@ -162,20 +216,21 @@ class Session {
         _segStart = System.getTimer();
         _startEpoch = Time.now().value();
         state = STATE_RECORDING;
-        var t = new Timer.Timer();
-        t.start(method(:onTick), 1000, true);
-        _timer = t;
         buzz();
+        _netBusy = false;                        // the first live update goes out right away
         sendLive();
         WatchUi.requestUpdate();
     }
 
-    // Keeps running while paused, so live updates (and remote RESUME/STOP) keep flowing.
     function onTick() as Void {
         updateElapsed();
         _ticks++;
-        if (_ticks % LIVE_EVERY == 0) {
-            sendLive();
+        if (state == STATE_RECORDING || state == STATE_PAUSED) {
+            if (_ticks % LIVE_EVERY == 0) {
+                sendLive();                      // keeps going while paused: remote RESUME/STOP still arrive
+            }
+        } else if (state != STATE_SENDING && _ticks % HELLO_EVERY == 0) {
+            sendHello();
         }
         WatchUi.requestUpdate();
     }
@@ -207,11 +262,6 @@ class Session {
 
     private function stop() as Void {
         updateElapsed();
-        var t = _timer;
-        if (t != null) {
-            t.stop();
-            _timer = null;
-        }
         _pos = null;
         buzz();
         sentChunks = 0;
@@ -222,19 +272,36 @@ class Session {
         upload();
     }
 
-    // ---- Live updates (while recording) -------------------------------------
+    // ---- Link to the website ------------------------------------------------------
 
-    // A tiny request: position + totals. Skipped if the previous one hasn't answered yet,
+    // While the app is open and not walking: a tiny "watch is here" signal, so the website can show
+    // the watch as connected (with its GPS state) and enable its START button.
+    private function sendHello() as Void {
+        if (_netBusy) {
+            return;
+        }
+        var params = {
+            "gps" => gpsQuality,
+            "state" => state,
+            "bat" => System.getSystemStats().battery.toNumber()
+        } as Dictionary<Object, Object>;
+        _netBusy = true;
+        Communications.makeWebRequest(serverUrl() + "/api/hello", params, jsonPostOptions(), method(:onNetResponse));
+    }
+
+    // While walking: position + totals. Skipped if the previous request hasn't answered yet,
     // so requests never pile up when the connection is slow.
     private function sendLive() as Void {
-        if (_liveBusy) {
+        if (_netBusy) {
             return;
         }
         var params = {
             "id" => _startEpoch,
             "t" => elapsedMs / 1000,
             "dist" => track.distance.toNumber(),
-            "paused" => state == STATE_PAUSED ? 1 : 0
+            "paused" => state == STATE_PAUSED ? 1 : 0,
+            "gps" => gpsQuality,
+            "bat" => System.getSystemStats().battery.toNumber()
         } as Dictionary<Object, Object>;
         var pos = _pos;
         if (pos != null) {
@@ -257,28 +324,37 @@ class Session {
                 params["hr"] = hr;
             }
         }
-        _liveBusy = true;
-        Communications.makeWebRequest(serverUrl() + "/api/live", params, jsonPostOptions(), method(:onLiveResponse));
+        _netBusy = true;
+        Communications.makeWebRequest(serverUrl() + "/api/live", params, jsonPostOptions(), method(:onNetResponse));
     }
 
-    // Errors are ignored: the next update just tries again.
-    // The reply can carry a command from the website's pause / stop buttons.
-    function onLiveResponse(code as Number, data as Dictionary or String or Null) as Void {
-        _liveBusy = false;
-        if (code != 200 || !(data instanceof Dictionary)) {
+    // Errors are only shown (the next signal just tries again). A reply can carry a command from
+    // the website: start (when idle), pause, resume, stop.
+    function onNetResponse(code as Number, data as Dictionary or String or Null) as Void {
+        _netBusy = false;
+        netCode = code;
+        if (code != 200) {
+            WatchUi.requestUpdate();
+            return;
+        }
+        _lastNetOk = System.getTimer();
+        if (!(data instanceof Dictionary)) {
             return;
         }
         var cmd = data["cmd"];
         if (!(cmd instanceof String)) {
             return;
         }
-        if (cmd.equals("pause") && state == STATE_RECORDING) {
+        if (cmd.equals("start") && (state == STATE_IDLE || state == STATE_SENT)) {
+            start();
+        } else if (cmd.equals("pause") && state == STATE_RECORDING) {
             pause();
         } else if (cmd.equals("resume") && state == STATE_PAUSED) {
             resume();
         } else if (cmd.equals("stop") && (state == STATE_RECORDING || state == STATE_PAUSED)) {
             stop();
         }
+        WatchUi.requestUpdate();
     }
 
     // ---- Final upload --------------------------------------------------------
@@ -311,14 +387,16 @@ class Session {
     }
 
     function onResponse(code as Number, data as Dictionary or String or Null) as Void {
+        netCode = code;
         if (code == 200) {
+            _lastNetOk = System.getTimer();
             sentChunks++;
             if (sentChunks < totalChunks) {
                 sendNext();
                 WatchUi.requestUpdate();
                 return;
             }
-            track.clear();                       // everything is on the PC: free the watch memory
+            track.clear();                       // everything is on the server: free the watch memory
             state = STATE_SENT;
         } else {
             errorCode = code;                    // keep the track so RETRY can resume

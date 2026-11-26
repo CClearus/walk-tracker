@@ -51,21 +51,25 @@ class WalkView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
 
-        // GPS status
+        // Two status lights: GPS (red searching / yellow weak / green good) and Web (green = the
+        // server answered through the phone recently, red = no phone / no internet)
         var q = _s.gpsQuality;
         var gpsColor = Graphics.COLOR_RED;
-        var gpsText = "GPS searching";
         if (q >= Position.QUALITY_USABLE) {
             gpsColor = Graphics.COLOR_GREEN;
-            gpsText = "GPS ready";
         } else if (q >= Position.QUALITY_POOR) {
             gpsColor = Graphics.COLOR_YELLOW;
-            gpsText = "GPS weak";
         }
+        var ly = h * 15 / 100;
+        var lj = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.setColor(gpsColor, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx - 62, h * 15 / 100, 6);
+        dc.fillCircle(cx - 78, ly, 6);
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - 50, h * 15 / 100, Graphics.FONT_XTINY, gpsText, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx - 66, ly, Graphics.FONT_XTINY, "GPS", lj);
+        dc.setColor(_s.online() ? Graphics.COLOR_GREEN : Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx + 14, ly, 6);
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx + 26, ly, Graphics.FONT_XTINY, "Web", lj);
 
         // Stopwatch
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
@@ -127,17 +131,37 @@ class WalkView extends WatchUi.View {
     private function statusText() as String {
         var st = _s.state;
         if (st == STATE_RECORDING) {
-            return _s.track.count + " points";
+            return _s.gpsReady() ? _s.track.count + " points" : "Waiting for GPS...";
         } else if (st == STATE_PAUSED) {
             return "Paused";
         } else if (st == STATE_SENDING) {
             return "Sending " + (_s.sentChunks + 1) + "/" + _s.totalChunks;
         } else if (st == STATE_SENT) {
-            return "Sent to PC, memory freed";
+            return "Saved, memory freed";
         } else if (st == STATE_FAILED) {
-            return "Send failed (" + _s.errorCode + ")";
+            return netProblem(_s.errorCode) + " - RETRY";
+        }
+        if (!_s.gpsReady()) {
+            return "Go outside for GPS";
+        }
+        if (!_s.online()) {
+            return netProblem(_s.netCode);
         }
         return "Press START to walk";
+    }
+
+    // Short explanation of a web request result code.
+    private function netProblem(code as Number) as String {
+        if (code == 0) {
+            return "Connecting...";
+        } else if (code == -104) {
+            return "No phone: open Garmin Connect";   // BLE_CONNECTION_UNAVAILABLE
+        } else if (code == 401) {
+            return "Wrong key (settings)";
+        } else if (code == -2 || code == -300) {
+            return "Phone has no internet";
+        }
+        return "Web error " + code;
     }
 
     private function formatTime(sec as Number) as String {

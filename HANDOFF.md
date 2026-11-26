@@ -1,7 +1,7 @@
 # Walk Tracker: project handoff
 
 Paste this file into Claude on another device ("read HANDOFF.md and continue") to pick up the work.
-Last updated: 2026-11-26.
+Last updated: 2026-11-27.
 
 ## What this is
 A walk tracker with two parts that work together:
@@ -33,10 +33,11 @@ watch app (Monkey C) --HTTPS POST--> cloud relay (Cloudflare Worker + Durable Ob
 ### API (same in `cloud/src/index.js` and `pc/server.py`)
 | Method | Path | Who | Body / reply |
 |---|---|---|---|
+| POST | `/api/hello` | watch, every 4 s while the app is open and not walking | `{gps, state (0 idle..5 failed), bat}` → `{ok, cmd?:"start"}` |
 | POST | `/api/live` | watch, every 3 s | `{id, t, dist, lat, lon (deg×1e5 int), spd, hdg, hr, paused}` → `{ok, cmd?}` |
 | POST | `/api/walk` | watch at STOP | chunks `{id, seq, total, start, dur, dist, pts:[lat,lon,…]}` (100 points each) |
-| POST | `/api/control` | web | `{cmd}` queued for the watch's next live reply |
-| GET | `/api/live` | web | live session `{id, t, dist, speed, avg, hr, hdg, paused, trail:[[lat,lon]], age, pendingCmd, active}` |
+| POST | `/api/control` | web | `{cmd}`: `start` (queued for the next hello) or pause/resume/stop (next live reply) |
+| GET | `/api/live` | web | live session `{id, t, dist, speed, avg, hr, hdg, paused, trail:[[lat,lon]], age, pendingCmd, active}` (if any) + always `watch: {age, gps, bat, state}` and `pendingStart` |
 | GET / DELETE | `/api/walks`, `/api/walks/:id` | web | list / one walk `{id, start, duration, distance, points}` |
 
 - The cloud relay requires header **`X-Key`** (or `?key=`), else 401. The PC server ignores the key.
@@ -83,6 +84,18 @@ Accounts: GitHub `CClearus` (repo `walk-tracker`, public). Cloudflare account ow
 - GitHub Pages live.
 - `bin/WalkTracker.iq` (store package with the cloud URL + key baked in) is built on the original PC.
 
+**Added 2026-11-27** (tested in the simulator, with a fake watch, and against the cloud):
+- 📱/⌚ switch on screen 1 (localStorage `srcMode`).
+- Garmin ▶ is locked until the watch is connected (hello age < 12 s) and has GPS (≥ POOR), then starts
+  the watch remotely.
+- The watch says hello every 4 s while its app is open. The status bar shows the real watch state and battery.
+- Watch screen: GPS and Web status lights, plain-language problem line.
+- Multi-GNSS (`hasConfigurationSupport`: L1+L5 → L1 → GPS+Galileo → GPS) for a faster first fix.
+
+**User's first real-watch test (beta installed):** GPS stayed red (they were indoors), and the upload failed
+with -104 (no Bluetooth link to Garmin Connect). Next: retest outdoors with the phone's Garmin Connect
+app connected, using the new `WalkTracker.iq` (re-upload as a new beta version).
+
 **Not done yet**
 1. Upload `WalkTracker.iq` as a **Beta App** at https://apps.garmin.com/developer/ (the user does this; needs their Garmin login).
 2. Test on the **real watch + real phone** (real GPS, compass beam, Bluetooth path, battery).
@@ -106,6 +119,10 @@ Accounts: GitHub `CClearus` (repo `walk-tracker`, public). Cloudflare account ow
   - Commit messages go via `-F file`.
 - `wrangler login` waits only ~2 min for the browser "Allow". Run it in the foreground while the user is ready (`cloud/login.bat`).
 - Phone GPS on the web needs **https** (GitHub Pages or tunnel). LAN `http://192.168…` cannot use GPS.
+- Real watch: `makeWebRequest` code **-104** = BLE_CONNECTION_UNAVAILABLE (Garmin Connect on the phone not
+  connected). A watch app's internet always goes through the phone.
+- Playwright won't click an `aria-disabled` button (use `force: true` in tests). Real taps still work.
+  Buttons inside the draggable sheet must be excluded from its pointer capture.
 - Browsers pause page GPS when the phone screen locks. The app uses Wake Lock and keeps the walk in localStorage.
 
 ## Setting up another computer
