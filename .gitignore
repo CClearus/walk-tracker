@@ -1,0 +1,8 @@
+# build output
+bin/
+# your walks (GPS locations): keep them off GitHub
+pc/walks/
+# never commit the signing key (it lives in %USERPROFILE%\.garmin, but just in case)
+*.der
+*.pem
+__pycache__/

@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:,">
+<title>Walk Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+  :root {
+    --bg: #f2f4ea;
+    --card: #ffffff;
+    --ink: #1d3326;
+    --muted: #8b998e;
+    --line: #e7ebdf;
+    --green: #24563b;
+    --green-deep: #21503a;
+    --green-soft: #eaf1e0;
+    --peach: #dba383;
+    --route: #3b6fdf;
+    --ok: #2e9e5b;
+    --warn: #d9a23a;
+    --off: #b9c0b6;
+    --shadow: 0 8px 28px rgba(29, 51, 38, .14);
+    --bar-h: 28px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+    font-family: "Prompt", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  svg { display: block; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ===== Garmin test status bar ===== */
+  #gbar { position: fixed; top: 0; left: 0; right: 0; z-index: 10; height: calc(env(safe-area-inset-top) + var(--bar-h));
+    padding: env(safe-area-inset-top) 12px 0; display: flex; align-items: center; justify-content: center; gap: 7px;
+    font-size: 11.5px; font-weight: 500; color: var(--ink); background: rgba(255, 255, 255, .82);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(29, 51, 38, .06);
+    white-space: nowrap; overflow: hidden; }
+  #gbar .gdot { width: 7px; height: 7px; border-radius: 50%; background: var(--off); flex: none; }
+  #gbar[data-s="online"] .gdot { background: var(--ok); }
+  #gbar[data-s="live"] .gdot { background: var(--ok); box-shadow: 0 0 0 3px rgba(46, 158, 91, .25); }
+  #gbar[data-s="offline"] .gdot { background: var(--warn); }
+  #gbar #gtext { overflow: hidden; text-overflow: ellipsis; }
+  body.is-live #gbar { background: rgba(0, 0, 0, .12); color: rgba(255, 255, 255, .85); border-color: transparent; }
+
+  /* ===== Map (moves between the two screens) ===== */
+  #mapIdle { position: fixed; inset: 0; }
+  #map { position: absolute; inset: 0; }
+  .maplibregl-ctrl-attrib { font-family: system-ui, sans-serif; font-size: 10px; }
+
+  /* ===== Screen 1: idle / history ===== */
+  #pill { position: fixed; top: calc(env(safe-area-inset-top) + var(--bar-h) + 12px); left: 16px; max-width: calc(100% - 32px);
+    display: flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px;
+    background: var(--card); box-shadow: var(--shadow); font-size: 13px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
+
+  .round-btn { width: 46px; height: 46px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow);
+    display: grid; place-items: center; color: var(--ink); }
+  #fit { position: fixed; right: 16px; bottom: 0; transition: bottom .25s ease, opacity .2s; }
+
+  #sheet { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 520px;
+    height: min(80dvh, 680px); background: var(--card); border-radius: 32px 32px 0 0;
+    box-shadow: 0 -6px 30px rgba(29, 51, 38, .10); display: flex; flex-direction: column;
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
+  #peek { touch-action: none; cursor: grab; padding: 10px 24px 22px; flex: none; }
+  .handle { width: 38px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 14px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
+  .stat b { display: block; font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.3px; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  #play { width: 74px; height: 74px; border-radius: 50%; background: var(--green); color: #fff;
+    display: grid; place-items: center; margin: 22px auto 4px;
+    box-shadow: 0 10px 24px rgba(36, 86, 59, .35); transition: transform .15s; }
+  #play:active { transform: scale(.94); }
+  .play-hint { text-align: center; font-size: 12px; color: var(--muted); margin-bottom: calc(env(safe-area-inset-bottom) + 2px); }
+
+  .history { flex: 1; overflow-y: auto; padding: 4px 20px calc(env(safe-area-inset-bottom) + 20px); }
+  .history h2 { font-size: 15px; font-weight: 600; margin: 8px 4px 10px; }
+  .walk { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+    padding: 13px 16px; border-radius: 18px; text-align: left; margin-bottom: 6px; }
+  .walk.active { background: var(--green-soft); }
+  .walk .when { font-weight: 500; display: block; }
+  .walk .src { font-size: 12px; color: var(--muted); }
+  .walk .what { font-size: 13px; color: var(--muted); text-align: right; white-space: nowrap; }
+  .empty { color: var(--muted); padding: 10px 4px; font-size: 14px; }
+  #del { width: 100%; padding: 14px; margin-top: 6px; border-radius: 18px; color: #b5472f; font-size: 14px; }
+
+  #toast { position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 10px); opacity: 0; max-width: calc(100% - 32px);
+    background: var(--ink); color: #fff; font-size: 14px; padding: 11px 18px; border-radius: 999px; text-align: center;
+    pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ===== Screen 3: walk in progress ===== */
+  #live { position: fixed; inset: 0; background: var(--green-deep); color: #fff; display: none;
+    flex-direction: column; align-items: center;
+    padding: calc(env(safe-area-inset-top) + var(--bar-h) + 16px) 18px calc(env(safe-area-inset-bottom) + 26px); }
+  body.is-live #live { display: flex; }
+  body.is-live #pill, body.is-live #fit, body.is-live #sheet { display: none; }
+  .lv-title { font-size: 16px; font-weight: 600; }
+  .lv-src { margin-top: 4px; font-size: 12px; color: rgba(255, 255, 255, .6); }
+  .lv-time { font-size: clamp(56px, 17vw, 78px); font-weight: 700; line-height: 1; margin-top: 20px; letter-spacing: -1px; }
+  .lv-sub { display: flex; gap: 22px; margin-top: 14px; font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, .88); }
+  .lv-extra { margin-top: 6px; min-height: 18px; font-size: 13px; color: rgba(255, 255, 255, .6); }
+  .lv-map { position: relative; width: 100%; max-width: 480px; flex: 1; min-height: 170px; margin: 20px 0 26px;
+    border-radius: 24px; overflow: hidden; background: #e9eedb; }
+  #follow { position: absolute; right: 12px; bottom: 12px; z-index: 2; }
+  .lv-ctrl { display: flex; gap: 56px; }
+  .lv-btn { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; transition: transform .15s, opacity .2s; }
+  .lv-btn:active { transform: scale(.94); }
+  .lv-btn[disabled] { opacity: .55; }
+  #pauseBtn { background: #fff; color: var(--green); }
+  #stopBtn { background: var(--peach); color: var(--ink); }
+  .lv-note { margin-top: 12px; min-height: 18px; font-size: 13px; color: rgba(255, 255, 255, .7); text-align: center; }
+</style>
+</head>
+<body>
+
+<button id="gbar" data-s="none"><span class="gdot"></span><span id="gtext">⌚ Garmin</span></button>
+
+<!-- Screen 1 -->
+<div id="mapIdle"><div id="map"></div></div>
+<button id="pill"><span class="dot"></span><span id="pillText">Walk Tracker</span></button>
+<button id="fit" class="round-btn" hidden aria-label="ดูทั้งเส้นทาง">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+</button>
+
+<div id="sheet">
+  <div id="peek">
+    <div class="handle"></div>
+    <div class="stats">
+      <div class="stat"><b class="num" id="sDist">0.00</b><span>กม.</span></div>
+      <div class="stat"><b class="num" id="sTime">00:00</b><span>เวลา</span></div>
+      <div class="stat"><b class="num" id="sPace">0'00"</b><span>/กม.</span></div>
+    </div>
+    <button id="play" aria-label="เริ่มเดินด้วย GPS โทรศัพท์">
+      <svg width="26" height="26" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>
+    </button>
+    <div class="play-hint">เริ่มเดินด้วย GPS โทรศัพท์</div>
+  </div>
+  <div class="history">
+    <h2>ประวัติการเดิน</h2>
+    <div id="list"></div>
+    <button id="del" hidden>ลบรายการนี้</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<!-- Screen 3 -->
+<section id="live">
+  <div class="lv-title" id="lvTitle">กำลังเดิน</div>
+  <div class="lv-src" id="lvSrc"></div>
+  <div class="lv-time num" id="lvTime">00:00:00</div>
+  <div class="lv-sub num"><span id="lvDist">0.00 km</span><span id="lvPace">0'00"/km</span></div>
+  <div class="lv-extra num" id="lvExtra"></div>
+  <div class="lv-map" id="mapLive">
+    <button id="follow" class="round-btn" hidden aria-label="ติดตาม">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.5l7.2 2.3L12.5 20z"/></svg>
+    </button>
+  </div>
+  <div class="lv-ctrl">
+    <button class="lv-btn" id="pauseBtn" aria-label="หยุดชั่วคราว"></button>
+    <button class="lv-btn" id="stopBtn" aria-label="จบ">
+      <svg width="26" height="26" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>
+    </button>
+  </div>
+  <div class="lv-note" id="lvNote"></div>
+</section>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+/* Walk Tracker web app
+ * - Phone mode (default): the ▶ button tracks the walk with this phone's GPS. Walks are saved in this browser.
+ * - Garmin mode: only starts from the watch. Needs the PC server (pc/server.py), found automatically when this
+ *   page is served by it, or set with ?server=https://… / by tapping the Garmin status bar.
+ * - ?demo=1 replaces the phone GPS with a simulated walk (for testing on a PC).
+ */
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const DEMO = params.has('demo');
+const EMPTY = { type: 'FeatureCollection', features: [] };
+const LIVE_TIMEOUT = 60, LIVE_LOST = 12;                 // Garmin: seconds without updates
+const MIN_STEP = 6, MAX_SPEED = 12, MAX_ACC = 35;        // phone GPS filters: m, m/s, m
+const ICON_PAUSE = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.5"/><rect x="14" y="4.5" width="4" height="15" rx="1.5"/></svg>';
+const ICON_PLAY = '<svg width="28" height="28" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>';
+
+// ---- Storage (this browser only) ------------------------------------------------------------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+if (params.get('server') !== null) {                     // ?server=https://xxxx.trycloudflare.com
+  const s = params.get('server').trim().replace(/\/+$/, '');
+  s ? store.set('garminServer', s) : store.del('garminServer');
+}
+
+// ---- Formatting ---------------------------------------------------------------------------------
+const two = n => String(n).padStart(2, '0');
+const km = m => (m / 1000).toFixed(2);
+function clock(s, hours = false) {
+  s = Math.max(0, Math.floor(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return (hours || h ? two(h) + ':' : '') + two(m) + ':' + two(s % 60);
+}
+function pace(mps) {
+  if (!(mps > 0.3)) return "0'00\"";
+  const s = Math.round(1000 / mps);
+  return Math.floor(s / 60) + "'" + two(s % 60) + '"';
+}
+const kmh = mps => ((mps || 0) * 3.6).toFixed(1) + ' km/h';
+const when = t => new Date(t * 1000).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function meters(a, b) {                                   // [lat, lon] pairs, short distances
+  const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r;
+  return Math.sqrt(x * x + y * y) * 6371000;
+}
+
+// ---- Map: OpenFreeMap vector tiles recoloured light green ------------------------------------------
+const map = new maplibregl.Map({
+  container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
+  center: [0, 20], zoom: 1.5, attributionControl: false
+});
+map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+map.once('idle', () => document.querySelectorAll('.maplibregl-compact-show')
+  .forEach(el => el.classList.remove('maplibregl-compact-show')));
+
+const PAL = {
+  land: '#eef2e1', residential: '#e8eed9', park: '#cfe4b2', wood: '#bfdc9f', grass: '#d8eabf',
+  landuse: '#e2ebcf', sand: '#f1efda', water: '#bfe0e8', waterway: '#a8d3df',
+  building: '#e1e8cf', road: '#ffffff', casing: '#d8e0c6', rail: '#d3dac4', boundary: '#b7c6a3',
+  label: '#5f6f58', halo: '#f3f6ea', waterLabel: '#4f8796', route: '#3b6fdf',
+};
+function greenify() {
+  for (const l of map.getStyle().layers) {
+    const id = l.id, sl = l['source-layer'] || '';
+    const paint = (k, v) => { try { map.setPaintProperty(id, k, v); } catch {} };
+    const hide = () => map.setLayoutProperty(id, 'visibility', 'none');
+    if (l.type === 'background') paint('background-color', PAL.land);
+    else if (l.type === 'raster' || l.type === 'fill-extrusion') hide();
+    else if (/^(poi_|highway-shield|road_shield|airport|road_one_way|road_area_pattern|park_outline)/.test(id)) hide();
+    else if (l.type === 'fill') {
+      const c = sl === 'water' ? PAL.water : sl === 'park' ? PAL.park
+        : id === 'landcover_wood' ? PAL.wood : id === 'landcover_sand' ? PAL.sand
+        : sl === 'landcover' ? PAL.grass : id === 'landuse_residential' ? PAL.residential
+        : sl === 'landuse' || sl === 'aeroway' ? PAL.landuse : sl === 'building' ? PAL.building : null;
+      if (c) { paint('fill-color', c); paint('fill-outline-color', c); }
+    } else if (l.type === 'line') {
+      const c = sl === 'waterway' ? PAL.waterway : sl === 'boundary' ? PAL.boundary
+        : /rail/.test(id) ? PAL.rail : /casing/.test(id) ? PAL.casing
+        : sl === 'transportation' || sl === 'aeroway' ? PAL.road : null;
+      if (c) paint('line-color', c);
+      if (/^tunnel_/.test(id)) paint('line-opacity', 0.45);
+    } else if (l.type === 'symbol') {
+      paint('text-color', /water/.test(id) ? PAL.waterLabel : PAL.label);
+      paint('text-halo-color', PAL.halo);
+    }
+  }
+}
+
+let mapReady = false;
+map.on('load', () => {
+  greenify();
+  map.addSource('route', { type: 'geojson', data: EMPTY });
+  map.addLayer({ id: 'route-casing', type: 'line', source: 'route',
+    layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': 9, 'line-opacity': .9 } });
+  map.addLayer({ id: 'route', type: 'line', source: 'route',
+    layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': PAL.route, 'line-width': 5 } });
+  map.addSource('start', { type: 'geojson', data: EMPTY });
+  map.addLayer({ id: 'start', type: 'circle', source: 'start',
+    paint: { 'circle-radius': 6, 'circle-color': '#2e7d4f', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+  map.addSource('me', { type: 'geojson', data: EMPTY });
+  map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 18, 'circle-color': PAL.route, 'circle-opacity': .18 } });
+  map.addLayer({ id: 'me', type: 'circle', source: 'me',
+    paint: { 'circle-radius': 8, 'circle-color': PAL.route, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+  mapReady = true;
+  render();
+  if (mode === 'idle') fitRoute(false); else followNow(true);
+});
+
+const pinEl = document.createElement('div');
+pinEl.innerHTML = '<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43C17 43 32 27.5 32 16.5A15 15 0 0 0 2 16.5C2 27.5 17 43 17 43Z" fill="#e8664a" stroke="#fff" stroke-width="2.5"/><circle cx="17" cy="16.5" r="5.5" fill="#fff"/></svg>';
+pinEl.style.filter = 'drop-shadow(0 4px 6px rgba(0,0,0,.2))';
+const pin = new maplibregl.Marker({ element: pinEl, anchor: 'bottom' });
+
+const toLngLat = ([lat, lon]) => [lon, lat];
+const lineOf = c => c.length > 1 ? { type: 'Feature', geometry: { type: 'LineString', coordinates: c } } : EMPTY;
+const pointOf = c => c ? { type: 'Feature', geometry: { type: 'Point', coordinates: c } } : EMPTY;
+function draw(route, start, me, end) {
+  if (!mapReady) return;
+  map.getSource('route').setData(lineOf(route));
+  map.getSource('start').setData(pointOf(start));
+  map.getSource('me').setData(pointOf(me));
+  if (end) pin.setLngLat(end).addTo(map); else pin.remove();
+}
+
+// ---- App state ------------------------------------------------------------------------------------
+let mode = 'idle';                         // 'idle' (screen 1) | 'live' (screen 3)
+let walks = [], selected = null, knownKeys = null, current = null;
+let follow = true, shown = null, anim = null, lastPointAt = 0, dotSource = null;
+
+/* ==================================================================================================
+ * PHONE MODE: this phone's GPS (default)
+ * ================================================================================================ */
+const geo = DEMO ? demoGeo() : navigator.geolocation;
+let ph = store.get('currentWalk', null);   // walk in progress, kept in storage so a reload doesn't lose it
+let geoId = null, fix = null, geoErr = null, wakeLock = null;
+
+function phElapsed() {
+  if (!ph) return 0;
+  return (ph.accum + (ph.state === 'rec' ? Date.now() - ph.segStart : 0)) / 1000;
+}
+function phSave() { if (ph) store.set('currentWalk', ph); }
+
+function phStart() {
+  if (!geo) return toast('เบราว์เซอร์นี้ไม่รองรับ GPS');
+  if (!window.isSecureContext && !DEMO) return toast('ต้องเปิดเว็บผ่าน https:// จึงจะใช้ GPS ได้');
+  const now = Date.now();
+  ph = { state: 'rec', start: now, accum: 0, segStart: now, points: [], dist: 0, hist: [], brk: false, lastAt: now };
+  phSave();
+  watchGeo();
+  keepAwake();
+  resetDot();
+  setMode('live');
+}
+function watchGeo() {
+  if (geoId !== null || !geo) return;
+  geoErr = null;
+  geoId = geo.watchPosition(onFix, e => {
+    geoErr = e.code;
+    if (e.code === 1) toast('ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง · เปิดสิทธิ์ Location ให้เบราว์เซอร์');
+    render();
+  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+}
+function stopGeo() { if (geoId !== null) { geo.clearWatch(geoId); geoId = null; } }
+
+function onFix(p) {
+  const c = p.coords;
+  fix = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, speed: c.speed, at: Date.now() };
+  geoErr = null;
+  if (!ph) return;
+  if (ph.state === 'rec' && c.accuracy <= MAX_ACC) addPoint([+c.latitude.toFixed(6), +c.longitude.toFixed(6)]);
+  phSave();
+  if (activeSource() === 'phone') { render(); moveDot([fix.lon, fix.lat], 'phone'); }
+}
+
+// Same filters as the watch: ignore jitter (< 6 m) and impossible jumps (> 43 km/h).
+function addPoint(p) {
+  const pts = ph.points, now = Date.now();
+  if (!pts.length || ph.brk) { pts.push(p); ph.brk = false; ph.lastAt = now; return; }
+  const d = meters(pts[pts.length - 1], p);
+  if (d < MIN_STEP) return;
+  const dt = (now - ph.lastAt) / 1000;
+  if (dt > 0 && d / dt > MAX_SPEED) return;
+  ph.dist += d;
+  pts.push(p);
+  ph.lastAt = now;
+  ph.hist.push([phElapsed(), ph.dist]);
+  while (ph.hist.length > 2 && ph.hist[ph.hist.length - 1][0] - ph.hist[1][0] >= 15) ph.hist.shift();
+}
+function phSpeed() {
+  if (!ph || ph.state !== 'rec') return 0;
+  if (fix && fix.speed != null && fix.speed >= 0 && Date.now() - fix.at < 5000) return fix.speed;
+  const h = ph.hist;
+  if (h.length < 2) return 0;
+  const t = phElapsed();
+  return t > h[0][0] ? (h[h.length - 1][1] - h[0][1]) / (t - h[0][0]) : 0;
+}
+function phPause() { ph.accum += Date.now() - ph.segStart; ph.state = 'paused'; ph.brk = true; phSave(); render(); }
+function phResume() { ph.segStart = Date.now(); ph.state = 'rec'; phSave(); keepAwake(); render(); }
+function phStop() {
+  if (ph.state === 'rec') ph.accum += Date.now() - ph.segStart;
+  const start = Math.floor(ph.start / 1000);
+  const w = { id: start, start, duration: Math.round(ph.accum / 1000), distance: Math.round(ph.dist), points: ph.points, source: 'phone' };
+  const saved = store.get('walks', []);
+  saved.push(w);
+  if (!store.set('walks', saved)) toast('บันทึกไม่ได้: พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม');
+  ph = null; fix = null;
+  store.del('currentWalk');
+  stopGeo(); releaseAwake(); resetDot();
+  setMode('idle');
+  refresh().then(() => select('phone', w.id));
+}
+
+// Keep the screen on while walking: phone browsers pause GPS for pages when the screen locks.
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch {}
+}
+function releaseAwake() { try { if (wakeLock) wakeLock.release(); } catch {} wakeLock = null; }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && ph && ph.state === 'rec') keepAwake();
+});
+
+// ?demo=1 : a fake GPS that walks a 150 m loop at 1.4 m/s (for testing without going outside)
+function demoGeo() {
+  const lat0 = 51.5073, lon0 = -0.1657, R = 150;
+  let timer = null;
+  return {
+    watchPosition(ok) {
+      const t0 = Date.now();
+      const tick = () => {
+        const a = (Date.now() - t0) / 1000 * 1.4 / R + Math.sin(Date.now() / 7000) * .02;
+        ok({ coords: { latitude: lat0 + R * Math.sin(a) / 111320, longitude: lon0 + R * Math.cos(a) / (111320 * Math.cos(lat0 * Math.PI / 180)),
+          accuracy: 5, speed: 1.4 } });
+      };
+      tick(); timer = setInterval(tick, 1000);
+      return 1;
+    },
+    clearWatch() { clearInterval(timer); timer = null; },
+  };
+}
+
+/* ==================================================================================================
+ * GARMIN MODE: only the watch can start it; this page shows it live and can pause / stop it.
+ * ================================================================================================ */
+let API = null;                 // Garmin server base URL ('' = the server that served this page)
+let gStatus = 'none';           // none | offline | online | live
+let gLive = null, gClock = null, gLastId = null, pending = null;
+
+async function findServer() {
+  const saved = store.get('garminServer', null);
+  for (const base of saved ? [saved, ''] : ['']) {
+    try {
+      const r = await fetch(base + '/api/live', { cache: 'no-store' });
+      if (r.ok && (r.headers.get('content-type') || '').includes('json')) { API = base; gStatus = 'online'; renderBar(); return; }
+    } catch {}
+  }
+  API = null;
+  gStatus = saved ? 'offline' : 'none';
+  renderBar();
+}
+
+async function pollGarmin() {
+  if (API === null) return;
+  let d;
+  try { d = await (await fetch(API + '/api/live', { cache: 'no-store' })).json(); }
+  catch { gStatus = 'offline'; renderBar(); return; }
+  const isLive = d.id && d.active && d.age < LIVE_TIMEOUT;
+  if (!isLive) {
+    gStatus = 'online';
+    if (gLive) {                                     // walk ended: the saved walk shows up via refresh()
+      gLive = null; pending = null;
+      if (dotSource === 'garmin') resetDot();
+      if (!ph) setMode('idle');
+      refresh();
+    }
+    renderBar();
+    return;
+  }
+  gStatus = 'live';
+  const isNew = d.id !== gLastId;
+  if (isNew) { gLastId = d.id; if (!ph) resetDot(); }
+  const prev = gLive;
+  gLive = d;
+  if (!prev || isNew || prev.t !== d.t || prev.paused !== d.paused) gClock = { t: d.t + (d.paused ? 0 : d.age), at: performance.now() };
+  if (pending && !d.pendingCmd && pending.cmd !== 'stop' && (pending.cmd === 'pause') === !!d.paused) pending = null;
+  if (pending && Date.now() - pending.at > 15000) pending = null;
+  renderBar();
+  if (!ph) setMode('live');                          // the watch started a walk: show it (phone walk has priority)
+  render();
+  const last = d.trail.length ? toLngLat(d.trail[d.trail.length - 1]) : null;
+  const prevLast = prev && prev.trail.length ? toLngLat(prev.trail[prev.trail.length - 1]) : null;
+  if (activeSource() === 'garmin' && last && (isNew || !prevLast || last[0] !== prevLast[0] || last[1] !== prevLast[1])) moveDot(last, 'garmin');
+}
+function gElapsed() {
+  if (!gClock) return 0;
+  return gLive && gLive.paused ? gClock.t : gClock.t + (performance.now() - gClock.at) / 1000;
+}
+async function gCommand(cmd) {
+  pending = { cmd, at: Date.now() };
+  render();
+  try {
+    await fetch(API + '/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd }) });
+  } catch { pending = null; toast('ส่งคำสั่งไม่ได้'); render(); }
+}
+
+function renderBar() {
+  const bar = $('gbar');
+  bar.dataset.s = gStatus;
+  const where = API === null ? '' : API === '' ? location.host : API.replace(/^https?:\/\//, '');
+  $('gtext').textContent =
+    gStatus === 'live' ? `⌚ Garmin: กำลังเดิน · อัปเดตล่าสุด ${Math.round(gLive.age)} วิที่แล้ว`
+    : gStatus === 'online' ? `⌚ Garmin: เชื่อมต่อแล้ว · รอเริ่มจากนาฬิกา · ${where}`
+    : gStatus === 'offline' ? '⌚ Garmin: เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ · แตะเพื่อแก้'
+    : '⌚ Garmin: ยังไม่ได้เชื่อมต่อ · แตะเพื่อใส่ที่อยู่เซิร์ฟเวอร์';
+}
+$('gbar').onclick = async () => {
+  const cur = store.get('garminServer', '');
+  const v = prompt('ที่อยู่ Garmin server (เช่น https://xxxx.trycloudflare.com)\nเว้นว่าง = ใช้เครื่องที่เปิดเว็บนี้', cur);
+  if (v === null) return;
+  const s = v.trim().replace(/\/+$/, '');
+  s ? store.set('garminServer', s) : store.del('garminServer');
+  await findServer();
+  refresh();
+};
+
+/* ==================================================================================================
+ * Screens
+ * ================================================================================================ */
+function activeSource() { return ph ? 'phone' : gLive ? 'garmin' : null; }
+
+function setMode(m) {
+  if (m === mode) return;
+  mode = m;
+  document.body.classList.toggle('is-live', m === 'live');
+  (m === 'live' ? $('mapLive') : $('mapIdle')).appendChild($('map'));   // one map, moved between screens
+  map.resize();
+  if (m === 'live') { follow = true; followNow(true); } else { place(false); fitRoute(false); }
+  render();
+}
+function render() { if (mode === 'live' && activeSource()) renderLive(); else renderIdle(); }
+
+// ---- Screen 1 ----
+function renderIdle() {
+  const w = current;
+  $('sDist').textContent = w ? km(w.distance) : '0.00';
+  $('sTime').textContent = w ? clock(w.duration) : '00:00';
+  $('sPace').textContent = w && w.duration ? pace(w.distance / w.duration) : "0'00\"";
+  $('pillText').textContent = gLive ? 'Garmin กำลังเดินอยู่ · แตะเพื่อดู'
+    : w ? 'เดินล่าสุด ' + when(w.start) : 'ยังไม่มีการเดิน';
+  $('del').hidden = !w;
+  $('fit').hidden = !(w && w.points.length);
+  const pts = w ? w.points.map(toLngLat) : [];
+  draw(pts, pts[0], null, pts.length > 1 ? pts[pts.length - 1] : null);
+}
+function fitRoute(animate = true) {
+  if (!mapReady || mode !== 'idle' || !current || !current.points.length) return;
+  const b = new maplibregl.LngLatBounds();
+  for (const p of current.points) b.extend(toLngLat(p));
+  map.fitBounds(b, { padding: { top: 110, left: 50, right: 50, bottom: visibleSheet() + 60 }, maxZoom: 17, duration: animate ? 700 : 0 });
+}
+$('fit').onclick = () => fitRoute();
+$('pill').onclick = () => { if (gLive) setMode('live'); else { expanded = !expanded; place(); } };
+$('play').onclick = () => gLive ? setMode('live') : phStart();
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.bottom = (mode === 'idle' ? visibleSheet() + 16 : 130) + 'px';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ---- History: phone walks (this browser) + Garmin walks (server) ----
+const keyOf = w => w.source + ':' + w.id;
+function renderList() {
+  const list = $('list');
+  if (!walks.length) { list.innerHTML = '<div class="empty">ยังไม่มีประวัติ · กด ▶ เพื่อเริ่มเดิน</div>'; return; }
+  list.innerHTML = '';
+  for (const w of walks) {
+    const b = document.createElement('button');
+    b.className = 'walk' + (selected === keyOf(w) ? ' active' : '');
+    b.innerHTML = `<span><span class="when">${when(w.start)}</span><span class="src">${w.source === 'garmin' ? '⌚ Garmin' : '📱 โทรศัพท์'}</span></span>`
+      + `<span class="what num">${km(w.distance)} กม. · ${clock(w.duration)}</span>`;
+    b.onclick = () => { select(w.source, w.id); expanded = false; place(); };
+    list.appendChild(b);
+  }
+}
+async function select(source, id) {
+  selected = source + ':' + id;
+  renderList();
+  if (source === 'phone') current = store.get('walks', []).find(w => w.id === id) || null;
+  else { try { current = await (await fetch(API + '/api/walks/' + id)).json(); current.source = 'garmin'; } catch { current = null; } }
+  render();
+  fitRoute();
+}
+async function refresh() {
+  const local = store.get('walks', []).map(w => ({ id: w.id, start: w.start, duration: w.duration, distance: w.distance, source: 'phone' }));
+  let remote = [];
+  if (API !== null) {
+    try { remote = (await (await fetch(API + '/api/walks', { cache: 'no-store' })).json()).map(w => ({ ...w, source: 'garmin' })); } catch {}
+  }
+  walks = local.concat(remote).sort((a, b) => b.start - a.start);
+  const keys = walks.map(keyOf);
+  const fresh = knownKeys && walks.find(w => !knownKeys.includes(keyOf(w)));
+  knownKeys = keys;
+  if (fresh && !activeSource()) select(fresh.source, fresh.id);
+  else if (selected === null && walks.length) select(walks[0].source, walks[0].id);
+  else renderList();
+}
+$('del').onclick = async () => {
+  if (!current || !confirm('ลบการเดินนี้?')) return;
+  if (current.source === 'phone') store.set('walks', store.get('walks', []).filter(w => w.id !== current.id));
+  else await fetch(API + '/api/walks/' + current.id, { method: 'DELETE' }).catch(() => {});
+  selected = null; current = null;
+  render(); refresh();
+};
+
+// ---- Screen 3 ----
+function renderLive() {
+  const src = activeSource();
+  const isPhone = src === 'phone';
+  const paused = isPhone ? ph.state === 'paused' : !!gLive.paused;
+  const dist = isPhone ? ph.dist : gLive.dist;
+  const speed = isPhone ? phSpeed() : gLive.speed;
+  $('lvTitle').textContent = paused ? 'หยุดชั่วคราว' : 'กำลังเดิน';
+  $('lvSrc').textContent = isPhone ? (DEMO ? '📱 GPS โทรศัพท์ (จำลอง)' : '📱 GPS โทรศัพท์') : '⌚ จากนาฬิกา Garmin';
+  $('lvTime').textContent = clock(isPhone ? phElapsed() : gElapsed(), true);
+  $('lvDist').textContent = km(dist) + ' km';
+  $('lvPace').textContent = pace(speed) + '/km';
+  let extra;
+  if (isPhone) {
+    extra = geoErr === 1 ? 'ไม่ได้รับสิทธิ์ใช้ตำแหน่ง'
+      : !fix ? 'กำลังหาสัญญาณ GPS…'
+      : kmh(speed) + '   ·   GPS ±' + Math.round(fix.acc) + ' ม.' + (fix.acc > MAX_ACC ? ' (อ่อน)' : '');
+  } else {
+    extra = gLive.age > LIVE_LOST ? 'สัญญาณจากนาฬิกาขาดหาย ' + Math.round(gLive.age) + ' วิ'
+      : [kmh(speed)].concat(gLive.hr ? ['♥ ' + gLive.hr] : []).join('   ·   ');
+  }
+  $('lvExtra').textContent = extra;
+  $('pauseBtn').innerHTML = paused ? ICON_PLAY : ICON_PAUSE;
+  $('pauseBtn').setAttribute('aria-label', paused ? 'เดินต่อ' : 'หยุดชั่วคราว');
+  const busy = !isPhone && !!pending;
+  $('pauseBtn').disabled = $('stopBtn').disabled = busy;
+  $('lvNote').textContent = busy ? 'กำลังส่งคำสั่งไปที่นาฬิกา…'
+    : isPhone ? 'เปิดหน้าจอค้างไว้ระหว่างเดิน' : '';
+  $('follow').hidden = follow || !shown;
+  drawLive();
+}
+function drawLive() {
+  const src = activeSource();
+  if (mode !== 'live' || !src) return;
+  const trail = (src === 'phone' ? ph.points : gLive.trail).map(toLngLat);
+  draw(shown ? trail.concat([shown]) : trail, trail[0] || shown, shown, null);
+}
+setInterval(() => {                                       // smooth timer between GPS / watch updates
+  if (mode !== 'live') return;
+  const src = activeSource();
+  if (src === 'phone') { $('lvTime').textContent = clock(phElapsed(), true); if (ph.state === 'rec') $('lvPace').textContent = pace(phSpeed()) + '/km'; }
+  else if (src === 'garmin' && !gLive.paused && gLive.age <= LIVE_LOST) $('lvTime').textContent = clock(gElapsed(), true);
+}, 250);
+
+$('pauseBtn').onclick = () => {
+  if (activeSource() === 'phone') ph.state === 'rec' ? phPause() : phResume();
+  else if (gLive) gCommand(gLive.paused ? 'resume' : 'pause');
+};
+$('stopBtn').onclick = () => {
+  if (!confirm('จบการเดินนี้และบันทึก?')) return;
+  if (activeSource() === 'phone') phStop(); else if (gLive) gCommand('stop');
+};
+
+// ---- Moving dot + map follow ----
+function resetDot() { shown = null; anim = null; lastPointAt = 0; dotSource = null; }
+function moveDot(to, source) {
+  if (dotSource !== source) resetDot();
+  dotSource = source;
+  const now = performance.now();
+  const interval = lastPointAt ? Math.min(4000, Math.max(500, now - lastPointAt)) : 0;
+  lastPointAt = now;
+  if (!shown || !interval) { shown = to; anim = null; drawLive(); followNow(); return; }
+  anim = { from: shown, to, start: now, dur: interval };
+  requestAnimationFrame(step);
+  followNow();
+}
+function step(now) {
+  if (!anim) return;
+  const k = Math.min(1, (now - anim.start) / anim.dur);
+  shown = [anim.from[0] + (anim.to[0] - anim.from[0]) * k, anim.from[1] + (anim.to[1] - anim.from[1]) * k];
+  drawLive();
+  if (k < 1) requestAnimationFrame(step); else anim = null;
+}
+function followNow(jump = false) {
+  if (!mapReady || mode !== 'live' || !follow) return;
+  const target = anim ? anim.to : shown;
+  if (!target) return;
+  map.easeTo({ center: target, zoom: map.getZoom() < 14 ? 16 : map.getZoom(), duration: jump ? 600 : (anim ? anim.dur : 600), easing: t => t });
+}
+$('follow').onclick = () => { follow = true; followNow(true); render(); };
+map.on('dragstart', () => { if (mode === 'live') { follow = false; render(); } });
+
+// ---- Bottom sheet ----
+const sheet = $('sheet'), peek = $('peek');
+let expanded = false, offset = 0, drag = null;
+const maxOffset = () => sheet.offsetHeight - peek.offsetHeight;
+const visibleSheet = () => sheet.offsetHeight - offset;
+function place(animate = true) {
+  offset = expanded ? 0 : maxOffset();
+  sheet.style.transition = animate ? '' : 'none';
+  sheet.style.transform = `translateY(${offset}px)`;
+  const f = $('fit');
+  f.style.transition = animate ? '' : 'none';
+  f.style.bottom = (visibleSheet() + 14) + 'px';
+  f.style.opacity = expanded ? 0 : 1;
+}
+peek.addEventListener('pointerdown', e => {
+  if (e.target.closest('#play')) return;
+  drag = { y: e.clientY, start: offset, moved: false };
+  sheet.style.transition = 'none';
+  peek.setPointerCapture(e.pointerId);
+});
+peek.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dy = e.clientY - drag.y;
+  if (Math.abs(dy) > 6) drag.moved = true;
+  offset = Math.min(maxOffset(), Math.max(0, drag.start + dy));
+  sheet.style.transform = `translateY(${offset}px)`;
+});
+peek.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const dy = e.clientY - drag.y;
+  expanded = drag.moved ? (dy < 0 ? true : dy > 0 ? false : expanded) : !expanded;
+  drag = null;
+  place();
+});
+peek.addEventListener('pointercancel', () => { drag = null; place(); });
+window.addEventListener('resize', () => { place(false); map.resize(); });
+
+// ---- Start ---------------------------------------------------------------------------------------
+place(false);
+renderBar();
+if (ph) { watchGeo(); if (ph.state === 'rec') keepAwake(); setMode('live'); }   // resume a walk after reload
+render();
+findServer().then(() => { refresh(); pollGarmin(); });
+setInterval(pollGarmin, 1000);
+setInterval(() => {
+  if (API !== null) refresh();
+  else if (store.get('garminServer', null)) findServer();      // retry a configured server that was down
+}, 5000);
+</script>
+</body>
+</html>
