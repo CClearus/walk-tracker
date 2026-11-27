@@ -1,15 +1,20 @@
-﻿"""Walk Tracker PC server.
+﻿"""Walk Tracker / RUNO PC server.
 
 Receives walks and live updates from the watch, relays pause/stop from the website,
-and serves the web app in ../docs.
+keeps RUNO accounts, and serves the web app in ../docs. Same API as the cloud relay (cloud/src/index.js),
+except that the watch needs no key here and any key links the watch.
 
 Run:  python pc/server.py     then open http://localhost:8765
       python pc/server.py --lan   (also reachable from other devices on your Wi-Fi)
 For a phone or the real watch use HTTPS: run tunnel.bat (cloudflared) and use the URL it prints.
 No packages to install, only the Python standard library.
 """
+import hashlib
+import hmac
 import json
 import os
+import re
+import secrets
 import socket
 import threading
 import time
@@ -18,8 +23,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = 8765
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(os.path.dirname(HERE), "docs")  # the web app (also what GitHub Pages publishes)
-WALKS_DIR = os.path.join(HERE, "walks")
-MAX_BODY = 512 * 1024
+WALKS_DIR = os.path.join(HERE, "walks")                 # walks/<account id>/<phone|garmin>-<id>.json
+ACCOUNTS = os.path.join(WALKS_DIR, "accounts.json")     # git-ignored with the walks
+MAX_BODY = 1024 * 1024
+MAX_POINTS = 20000
+SESSION_DAYS = 60
+PBKDF2_ITER = 100000
+EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 os.makedirs(WALKS_DIR, exist_ok=True)
 
 pending = {}  # walk id -> {seq: [lat, lon, lat, lon, ...]}
@@ -32,6 +42,110 @@ MAX_TRAIL = 3000
 WATCH_STATES = ["idle", "walking", "paused", "sending", "saved", "failed"]
 
 
+# ---- accounts ------------------------------------------------------------------------------------
+acc_lock = threading.Lock()
+
+
+def load_accounts() -> dict:
+    try:
+        with open(ACCOUNTS, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"users": {}, "sessions": {}, "owner": None}
+
+
+def save_accounts(a: dict) -> None:
+    tmp = ACCOUNTS + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(a, f)
+    os.replace(tmp, ACCOUNTS)
+
+
+def hash_password(password: str, salt: str) -> str:
+    return hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), PBKDF2_ITER).hex()
+
+
+def new_session(a: dict, user: dict) -> dict:
+    token = secrets.token_hex(32)
+    a["sessions"][hashlib.sha256(token.encode()).hexdigest()] = {
+        "uid": user["id"], "email": user["email"], "exp": time.time() + SESSION_DAYS * 86400}
+    save_accounts(a)
+    return {"token": token, "email": user["email"]}
+
+
+def signup(body: dict):
+    email = str(body.get("email") or "").strip().lower()
+    password = str(body.get("password") or "")
+    if not EMAIL_RE.match(email) or len(email) > 200:
+        return 400, {"error": "bad email"}
+    if not 8 <= len(password) <= 200:
+        return 400, {"error": "weak password"}
+    with acc_lock:
+        a = load_accounts()
+        if email in a["users"]:
+            return 409, {"error": "email taken"}
+        salt = secrets.token_hex(16)
+        user = {"id": secrets.token_hex(8), "email": email, "salt": salt,
+                "hash": hash_password(password, salt), "created": int(time.time() * 1000)}
+        a["users"][email] = user
+        return 200, new_session(a, user)
+
+
+def login(body: dict):
+    email = str(body.get("email") or "").strip().lower()
+    password = str(body.get("password") or "")
+    with acc_lock:
+        a = load_accounts()
+        user = a["users"].get(email)
+        h = hash_password(password, user["salt"] if user else "no-such-user")
+        if not user or not hmac.compare_digest(h, user["hash"]):
+            return 401, {"error": "wrong email or password"}
+        return 200, new_session(a, user)
+
+
+def session_of(token: str):
+    if not token:
+        return None
+    k = hashlib.sha256(token.encode()).hexdigest()
+    with acc_lock:
+        a = load_accounts()
+        s = a["sessions"].get(k)
+        if s and s["exp"] < time.time():
+            del a["sessions"][k]
+            save_accounts(a)
+            return None
+        return s
+
+
+def logout(token: str) -> None:
+    with acc_lock:
+        a = load_accounts()
+        if a["sessions"].pop(hashlib.sha256(token.encode()).hexdigest(), None):
+            save_accounts(a)
+
+
+def owner() -> str:
+    return load_accounts().get("owner")
+
+
+def link_watch(uid: str) -> None:
+    with acc_lock:
+        a = load_accounts()
+        first = not a.get("owner")
+        a["owner"] = uid
+        save_accounts(a)
+    if first:  # walks saved before accounts existed (walks/<id>.json) move into the first linked account
+        os.makedirs(user_dir(uid), exist_ok=True)
+        for name in os.listdir(WALKS_DIR):
+            if re.fullmatch(r"\d+\.json", name):
+                os.replace(os.path.join(WALKS_DIR, name), os.path.join(user_dir(uid), "garmin-" + name))
+
+
+def user_dir(uid: str) -> str:
+    return os.path.join(WALKS_DIR, re.sub(r"[^0-9a-f]", "", uid))
+
+
+# ---- watch ---------------------------------------------------------------------------------------
 def watch_seen(body: dict, state: str) -> None:
     live["watch"] = {"seen": time.time(), "gps": int(body.get("gps") or 0),
                      "bat": body.get("bat"), "state": state}
@@ -105,6 +219,7 @@ def get_live() -> dict:
     with live_lock:
         w = live["watch"]
         presence = {
+            "linked": True,
             "watch": None if w is None else {"age": round(time.time() - w["seen"], 1), "gps": w["gps"],
                                              "bat": w["bat"], "state": w["state"]},
             "pendingStart": bool(live["start_at"]) and time.time() - live["start_at"] < 30,
@@ -126,28 +241,63 @@ def end_live(walk_id: int) -> None:
             s["active"] = False
 
 
-def walk_path(walk_id: int) -> str:
-    return os.path.join(WALKS_DIR, f"{walk_id}.json")
+# ---- walks ---------------------------------------------------------------------------------------
+def walk_path(uid: str, src: str, walk_id: int) -> str:
+    return os.path.join(user_dir(uid), f"{src}-{walk_id}.json")
 
 
-def save_walk(body: dict, chunks: dict) -> dict:
+def write_walk(path: str, walk: dict) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(walk, f)
+
+
+def save_garmin_walk(body: dict, chunks: dict) -> dict:
     total = int(body["total"])
     flat = [v for s in range(total) for v in chunks.get(s, [])]
     points = [[flat[i] / 1e5, flat[i + 1] / 1e5] for i in range(0, len(flat) - 1, 2)]
     walk = {
         "id": int(body["id"]),
+        "source": "garmin",
         "start": int(body.get("start", 0)),
         "duration": int(body.get("dur", 0)),
         "distance": int(body.get("dist", 0)),
         "points": points,
         "received": int(time.time()),
     }
-    with open(walk_path(walk["id"]), "w", encoding="utf-8") as f:
-        json.dump(walk, f)
+    uid = owner()  # no linked account yet: kept as walks/<id>.json and moved at link
+    write_walk(walk_path(uid, "garmin", walk["id"]) if uid else os.path.join(WALKS_DIR, f"{walk['id']}.json"), walk)
     end_live(walk["id"])
     return walk
 
 
+def save_phone_walk(uid: str, b: dict):
+    try:
+        wid = int(b.get("id"))
+        points = [[float(p[0]), float(p[1])] for p in (b.get("points") or [])[:MAX_POINTS] if len(p) == 2]
+        walk = {"id": wid, "source": "phone", "start": int(b.get("start") or wid), "duration": int(b.get("duration") or 0),
+                "distance": int(b.get("distance") or 0), "points": points, "received": int(time.time())}
+    except (ValueError, TypeError):
+        return 400, {"error": "bad walk"}
+    write_walk(walk_path(uid, "phone", wid), walk)
+    return 200, {"ok": True}
+
+
+def list_walks(uid: str) -> list:
+    d = user_dir(uid)
+    walks = []
+    if os.path.isdir(d):
+        for name in os.listdir(d):
+            if name.endswith(".json"):
+                with open(os.path.join(d, name), encoding="utf-8") as f:
+                    w = json.load(f)
+                w["count"] = len(w.pop("points", []))
+                walks.append(w)
+    walks.sort(key=lambda w: w["start"], reverse=True)
+    return walks
+
+
+# ---- HTTP ----------------------------------------------------------------------------------------
 class DualStackServer(ThreadingHTTPServer):
     """Listens on IPv4 and IPv6 at once. Windows resolves "localhost" to IPv6 (::1) first;
     an IPv4-only server makes every such request wait ~2 s for that attempt to fail."""
@@ -184,7 +334,20 @@ class Handler(BaseHTTPRequestHandler):
         # Lets the web app hosted elsewhere (e.g. GitHub Pages) talk to this server through a tunnel.
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Key")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Key, Authorization")
+
+    def _token(self) -> str:
+        return re.sub(r"^Bearer\s+", "", self.headers.get("Authorization", ""), flags=re.I)
+
+    def _session(self):
+        s = session_of(self._token())
+        if not s:
+            self._send(401, {"error": "login required"})
+        return s
+
+    def _split(self):
+        path, _, query = self.path.partition("?")
+        return path, dict(p.split("=", 1) for p in query.split("&") if "=" in p)
 
     def do_OPTIONS(self):  # CORS preflight
         self.send_response(204)
@@ -193,78 +356,108 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        self.path = self.path.split("?", 1)[0]  # ignore ?demo=1 etc.
+        path, query = self._split()
         pages = {"/": "index.html", "/index.html": "index.html", "/preview": "preview.html", "/preview.html": "preview.html"}
-        if self.path in pages:
-            with open(os.path.join(WEB_DIR, pages[self.path]), "rb") as f:
+        if path in pages:
+            with open(os.path.join(WEB_DIR, pages[path]), "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
-        if self.path == "/api/live":
-            return self._send(200, get_live())
-        if self.path == "/api/walks":
-            walks = []
-            for name in os.listdir(WALKS_DIR):
-                if name.endswith(".json"):
-                    with open(os.path.join(WALKS_DIR, name), encoding="utf-8") as f:
-                        w = json.load(f)
-                    w["count"] = len(w.pop("points", []))
-                    walks.append(w)
-            walks.sort(key=lambda w: w["start"], reverse=True)
-            return self._send(200, walks)
-        if self.path.startswith("/api/walks/"):
-            walk_id = self.path.rsplit("/", 1)[-1]
-            if walk_id.isdigit() and os.path.exists(walk_path(int(walk_id))):
-                with open(walk_path(int(walk_id)), "rb") as f:
+        if path == "/api/ping":
+            return self._send(200, {"app": "walk-tracker", "auth": True})
+        if not path.startswith("/api/"):
+            return self._send(404, {"error": "not found"})
+        s = self._session()
+        if not s:
+            return
+        is_owner = owner() == s["uid"]
+        if path == "/api/auth/me":
+            return self._send(200, {"email": s["email"], "watch": is_owner})
+        if path == "/api/live":
+            return self._send(200, get_live() if is_owner else {"watch": None, "linked": False})
+        if path == "/api/walks":
+            return self._send(200, list_walks(s["uid"]))
+        m = re.fullmatch(r"/api/walks/(\d+)", path)
+        if m:
+            p = walk_path(s["uid"], "phone" if query.get("src") == "phone" else "garmin", int(m.group(1)))
+            if os.path.exists(p):
+                with open(p, "rb") as f:
                     return self._send(200, f.read())
         self._send(404, {"error": "not found"})
 
     def do_POST(self):
-        if self.path not in ("/api/walk", "/api/live", "/api/control", "/api/hello"):
-            return self._send(404, {"error": "not found"})
+        path, _ = self._split()
         length = int(self.headers.get("Content-Length", 0))
-        if length <= 0 or length > MAX_BODY:
+        if length < 0 or length > MAX_BODY:
             return self._send(413, {"error": "bad size"})
-        if self.path == "/api/hello":
-            try:
-                cmd = hello(json.loads(self.rfile.read(length)))
-            except (ValueError, TypeError, AttributeError):
-                return self._send(400, {"error": "bad json"})
+        try:
+            body = json.loads(self.rfile.read(length)) if length else {}
+            if not isinstance(body, dict):
+                raise ValueError
+        except ValueError:
+            return self._send(400, {"error": "bad json"})
+
+        # watch (no key on the PC server)
+        if path == "/api/hello":
+            cmd = hello(body)
             if cmd:
                 print("sent 'start' to the watch")
             return self._send(200, {"ok": True, "cmd": cmd} if cmd else {"ok": True})
-        if self.path == "/api/live":
+        if path == "/api/live":
             try:
-                cmd = update_live(json.loads(self.rfile.read(length)))
+                cmd = update_live(body)
             except (ValueError, KeyError, TypeError):
                 return self._send(400, {"error": "bad json"})
             if cmd:
                 print(f"sent '{cmd}' to the watch")
             return self._send(200, {"ok": True, "cmd": cmd} if cmd else {"ok": True})
-        if self.path == "/api/control":  # website pause / resume / stop buttons
+        if path == "/api/walk":
             try:
-                cmd = str(json.loads(self.rfile.read(length)).get("cmd"))
-            except (ValueError, AttributeError):
+                walk_id, seq, total = int(body["id"]), int(body["seq"]), int(body["total"])
+                pts = [int(v) for v in body.get("pts", [])]
+            except (ValueError, KeyError, TypeError):
                 return self._send(400, {"error": "bad json"})
-            ok = queue_command(cmd)
-            return self._send(200 if ok else 409, {"ok": ok})
-        try:
-            body = json.loads(self.rfile.read(length))
-            walk_id, seq, total = int(body["id"]), int(body["seq"]), int(body["total"])
-            pts = [int(v) for v in body.get("pts", [])]
-        except (ValueError, KeyError, TypeError):
-            return self._send(400, {"error": "bad json"})
+            chunks = pending.setdefault(walk_id, {})
+            chunks[seq] = pts  # re-sent chunks (watch RETRY) simply overwrite
+            print(f"walk {walk_id}: chunk {seq + 1}/{total} ({len(pts) // 2} points)")
+            if all(s in chunks for s in range(total)):
+                walk = save_garmin_walk(body, pending.pop(walk_id))
+                print(f"walk {walk_id} saved: {walk['distance']} m, {walk['duration']} s, {len(walk['points'])} points")
+            return self._send(200, {"ok": True})
 
-        chunks = pending.setdefault(walk_id, {})
-        chunks[seq] = pts  # re-sent chunks (watch RETRY) simply overwrite
-        print(f"walk {walk_id}: chunk {seq + 1}/{total} ({len(pts) // 2} points)")
-        if all(s in chunks for s in range(total)):
-            walk = save_walk(body, pending.pop(walk_id))
-            print(f"walk {walk_id} saved: {walk['distance']} m, {walk['duration']} s, {len(walk['points'])} points")
-        self._send(200, {"ok": True})
+        # accounts
+        if path == "/api/auth/signup":
+            return self._send(*signup(body))
+        if path == "/api/auth/login":
+            return self._send(*login(body))
+
+        s = self._session()
+        if not s:
+            return
+        if path == "/api/auth/logout":
+            logout(self._token())
+            return self._send(200, {"ok": True})
+        if path == "/api/watch/link":
+            link_watch(s["uid"])
+            return self._send(200, {"ok": True})
+        if path == "/api/walks":
+            return self._send(*save_phone_walk(s["uid"], body))
+        if path == "/api/control":  # website start / pause / resume / stop buttons
+            if owner() != s["uid"]:
+                return self._send(403, {"error": "not your watch"})
+            ok = queue_command(str(body.get("cmd")))
+            return self._send(200 if ok else 409, {"ok": ok})
+        self._send(404, {"error": "not found"})
 
     def do_DELETE(self):
-        walk_id = self.path.rsplit("/", 1)[-1]
-        if self.path.startswith("/api/walks/") and walk_id.isdigit() and os.path.exists(walk_path(int(walk_id))):
-            os.remove(walk_path(int(walk_id)))
+        path, query = self._split()
+        m = re.fullmatch(r"/api/walks/(\d+)", path)
+        if not m:
+            return self._send(404, {"error": "not found"})
+        s = self._session()
+        if not s:
+            return
+        p = walk_path(s["uid"], "phone" if query.get("src") == "phone" else "garmin", int(m.group(1)))
+        if os.path.exists(p):
+            os.remove(p)
             return self._send(200, {"ok": True})
         self._send(404, {"error": "not found"})
 

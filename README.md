@@ -2,7 +2,12 @@
 
 Live app: **https://cclearus.github.io/walk-tracker/**
 
-A phone web app that tracks walks on a light-green map, in two modes:
+A phone web app (**RUNO**) that tracks walks on a light-green map. Sign in with email and password (RUNO
+accounts live on the same server as the Garmin relay): your walks are saved to your account and follow you to
+any device. Walks recorded offline wait in the browser and upload when the server answers. Google sign-in and
+password-reset email are not wired up yet.
+
+Two modes:
 
 Pick the source with the small **📱 โทรศัพท์ / ⌚ Garmin** switch above ▶.
 
@@ -11,13 +16,14 @@ Pick the source with the small **📱 โทรศัพท์ / ⌚ Garmin** sw
 | Start | ▶ on the web app | ▶ on the web app (unlocks once the watch app is open, connected and has GPS), or START on the watch |
 | GPS from | the phone | the watch (live every 3 s) |
 | Pause / stop | web app | web app or watch |
-| Walks saved | in the phone's browser | in the cloud relay (or `pc/walks/` with the PC server) |
+| Walks saved | in your account (cloud, or `pc/walks/` with the PC server) | in the account the watch is linked to |
 | Needs the PC | no | no (cloud relay) |
 
 Garmin mode runs **without the PC**: watch → phone (Bluetooth, Garmin Connect app) → internet →
 cloud relay (Cloudflare Worker) ← web app on the phone. The relay needs a **secret key** (walks are
 location history). The key is never in this repository: the watch gets it from its private beta build or
-its settings, and a browser gets it once from a private link `…/walk-tracker/?key=…`.
+its settings. Opening the private link `…/walk-tracker/?key=…` once while signed in links the watch to your
+account (or tap the status bar and type the key). Other accounts can't see or control the watch.
 
 A thin **Garmin status bar** at the top of the app shows the real watch state. While the Walk Tracker
 app is open, the watch says "I'm here" every 4 s, so the bar shows "นาฬิกาเชื่อมต่อแล้ว · GPS พร้อม ·
@@ -44,6 +50,8 @@ resources/       watch strings, icon, settings "Server URL" + "Key"
 pc/
   server.py        optional local server (same API, no key), serves docs/
   sample-walk.gpx  60-minute fake walk for the simulator
+runo.bat         menu: 1 = test on this PC (server + preview), 2 = deploy cloud + push to GitHub
+GARMIN-TEST.md   step by step: test with the Garmin simulator and with the real watch
 run.bat          build watch app + start PC server + simulator + preview page
 tunnel.bat       temporary public HTTPS address for the PC server
 HANDOFF.md       full project state and notes for continuing work (also for Claude)

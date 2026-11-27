@@ -33,29 +33,49 @@ watch app (Monkey C) --HTTPS POST--> cloud relay (Cloudflare Worker + Durable Ob
 ### API (same in `cloud/src/index.js` and `pc/server.py`)
 | Method | Path | Who | Body / reply |
 |---|---|---|---|
+| GET | `/api/ping` | web, no auth | `{app, auth: true}` (finds the server) |
+| POST | `/api/auth/signup`, `/api/auth/login` | web, no auth | `{email, password}` → `{token, email}`; errors `bad email`, `weak password` (< 8), `email taken` 409, `wrong email or password` 401, `too many` 429 |
+| POST | `/api/auth/logout` · GET `/api/auth/me` | web | – · `{email, watch: owns the watch}` |
+| POST | `/api/watch/link` | web | `{key}` = the watch's secret key → this account owns the watch (403 on a wrong key) |
 | POST | `/api/hello` | watch, every 4 s while the app is open and not walking | `{gps, state (0 idle..5 failed), bat}` → `{ok, cmd?:"start"}` |
 | POST | `/api/live` | watch, every 3 s | `{id, t, dist, lat, lon (deg×1e5 int), spd, hdg, hr, paused}` → `{ok, cmd?}` |
 | POST | `/api/walk` | watch at STOP | chunks `{id, seq, total, start, dur, dist, pts:[lat,lon,…]}` (100 points each) |
-| POST | `/api/control` | web | `{cmd}`: `start` (queued for the next hello) or pause/resume/stop (next live reply) |
-| GET | `/api/live` | web | live session `{id, t, dist, speed, avg, hr, hdg, paused, trail:[[lat,lon]], age, pendingCmd, active}` (if any) + always `watch: {age, gps, bat, state}` and `pendingStart` |
-| GET / DELETE | `/api/walks`, `/api/walks/:id` | web | list / one walk `{id, start, duration, distance, points}` |
+| POST | `/api/control` | web, watch owner only | `{cmd}`: `start` (queued for the next hello) or pause/resume/stop (next live reply) |
+| GET | `/api/live` | web | owner: live session `{id, t, dist, speed, avg, hr, hdg, paused, trail:[[lat,lon]], age, pendingCmd, active}` (if any) + `linked: true, watch: {age, gps, bat, state}, pendingStart`. Other accounts: `{linked: false, watch: null}` |
+| GET / POST | `/api/walks` | web | this account's walks `[{id, source: phone\|garmin, start, duration, distance, count}]` / save a phone walk `{id, start, duration, distance, points}` |
+| GET / DELETE | `/api/walks/:id?src=phone\|garmin` | web | one walk with `points` / delete |
 
-- The cloud relay requires header **`X-Key`** (or `?key=`), else 401. The PC server ignores the key.
+- **Accounts:** web requests carry `Authorization: Bearer <token>` (401 = signed out). Passwords: PBKDF2-SHA256,
+  100k iterations, per-user salt. Sessions last 60 days; only the token's SHA-256 is stored. Login is rate
+  limited (10 failures / 15 min per IP and per email); sign-up 10 / hour per IP (cloud only).
+- **Watch requests** (`/api/hello`, `/api/walk`, POST `/api/live`) need header **`X-Key`** on the cloud relay. The PC server ignores the key and links the watch with any key.
+- One account owns the watch (`owner`). Garmin walks go to the owner's account. The first link moves the Garmin walks saved before accounts existed into that account.
+- Cloud storage keys: `user:<email>`, `sess:<sha256(token)>`, `owner`, `live`, `u:<uid>:<phone|garmin>:<id>`. PC: `pc/walks/accounts.json` + `pc/walks/<uid>/<src>-<id>.json` (git-ignored).
 - CORS is open (`*`) so GitHub Pages can call either server.
 - `id` = walk start time (epoch seconds).
 
 ## Files
 - `docs/index.html`: the whole web app (single file).
   - `CLOUD_SERVER` constant is the relay URL.
-  - `api()` attaches the key from localStorage `garminKey`. `?key=`/`?server=` are stored, then stripped from the URL.
-  - `findServer()` tries: saved server → same origin (PC server) → cloud.
+  - **RUNO sign-in screens** (`#auth`: welcome / login / signup / forgot) follow the user's RUNO mockup: pale
+    green gradient, "RUNO" wordmark in Mali, Prompt for text, pill buttons. Google buttons and the reset email
+    are UI only for now (they show a "not available yet" message).
+  - `session` = localStorage `session` `{base, token, email}`; signed in → straight into the app, even offline.
+    `api(path)` attaches the token; a 401 calls `signOut()`.
+  - `findAuthServer()` (sign-in) tries: saved server (`?server=`) → same origin (PC server) → cloud.
+    `findServer()` then checks the session's server and whether this account owns the watch (`gStatus` `nolink`).
+  - `?key=` (private link) is stored as `garminKey` and used once to link the watch, then deleted.
+  - Phone walks: `phStop` puts the walk in localStorage `walks` (outbox); `syncWalks()` uploads and removes it.
+    Logout clears the outbox (with a warning if something is not uploaded yet).
   - Phone tracking: `phStart/onFix/addPoint` (filters: 6 m min step, 12 m/s max, 35 m accuracy), walk in progress kept in localStorage `currentWalk`, Wake Lock.
   - Garmin: `pollGarmin` (1 s live, 5 s idle, paused when the tab is hidden), `gCommand`.
   - Heading: `startCompass` (iOS permission inside the ▶ tap), `currentHeading` (compass → GPS heading → trail bearing).
   - `?demo=1`: fake GPS walking a loop, for PC testing.
 - `docs/preview.html`: phone-size frames + Demo GPS toggle.
 - `cloud/src/index.js`, `cloud/wrangler.toml`: relay.
-  - Worker `walk-tracker` on subdomain `walk-tracker-relay` → **https://walk-tracker.walk-tracker-relay.workers.dev**
+  - Worker `walk-tracker` on subdomain `whywyoudo` (Cloudflare account whywyoudo, since 2026-11-28) →
+    **https://walk-tracker.whywyoudo.workers.dev**. The old relay `walk-tracker.walk-tracker-relay.workers.dev`
+    (another Cloudflare account) still runs the old pre-accounts version and holds the older Garmin walks.
   - One Durable Object `Relay` (SQLite, free plan) holds `live` and `walk:<id>`.
 - `source/`
   - `Session.mc`: states IDLE/RECORDING/PAUSED/SENDING/SENT/FAILED; live updates; remote commands; upload.
@@ -96,7 +116,16 @@ Accounts: GitHub `CClearus` (repo `walk-tracker`, public). Cloudflare account ow
 with -104 (no Bluetooth link to Garmin Connect). Next: retest outdoors with the phone's Garmin Connect
 app connected, using the new `WalkTracker.iq` (re-upload as a new beta version).
 
+**Added 2026-11-27/28: RUNO** (accounts, sign-in screens, settings ⚙ with GPS source + map style
+green/detailed, running screen in a cream card with a green-frame start/stop transition, pale pause screen,
+run summary with a mascot placeholder and a not-yet-working share button, Barlow Condensed numbers).
+Deployed to the new relay on 2026-11-28 with a **new key** (`cloud/.prod-key`, on the PC that made it).
+Signup works on the free plan (PBKDF2 100k, ~0.5 s). The real watch needs Server URL + Key changed in
+Connect IQ → Walk Tracker → Settings (see `GARMIN-TEST.md`). `runo.bat` = test / deploy + push menu.
+
 **Not done yet**
+0. Google sign-in (needs a Google Cloud OAuth Client ID; verify the ID token in the Worker) and password reset
+   email (needs an email service, e.g. Resend API key as a Worker secret). Terms / privacy pages.
 1. Upload `WalkTracker.iq` as a **Beta App** at https://apps.garmin.com/developer/ (the user does this; needs their Garmin login).
 2. Test on the **real watch + real phone** (real GPS, compass beam, Bluetooth path, battery).
 3. Ideas: watch-side pause button, show watch heart rate in history, export GPX, nicer history screen.
