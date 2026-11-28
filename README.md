@@ -52,6 +52,7 @@ pc/
   sample-walk.gpx  60-minute fake walk for the simulator
 runo.bat         menu: 1 = test on this PC (server + preview), 2 = deploy cloud + push to GitHub
 GARMIN-TEST.md   step by step: test with the Garmin simulator and with the real watch
+build-watch.bat  builds bin\WalkTracker.prg (USB sideload) + bin\WalkTracker.iq (store)
 run.bat          build watch app + start PC server + simulator + preview page
 tunnel.bat       temporary public HTTPS address for the PC server
 HANDOFF.md       full project state and notes for continuing work (also for Claude)

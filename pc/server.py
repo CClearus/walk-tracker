@@ -361,6 +361,12 @@ class Handler(BaseHTTPRequestHandler):
         if path in pages:
             with open(os.path.join(WEB_DIR, pages[path]), "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
+        img = re.fullmatch(r"/img/([a-z0-9-]+)\.(webp|png|svg)", path)
+        if img:  # mascot images (docs/img)
+            p = os.path.join(WEB_DIR, "img", f"{img.group(1)}.{img.group(2)}")
+            if os.path.exists(p):
+                with open(p, "rb") as f:
+                    return self._send(200, f.read(), {"webp": "image/webp", "png": "image/png", "svg": "image/svg+xml"}[img.group(2)])
         if path == "/api/ping":
             return self._send(200, {"app": "walk-tracker", "auth": True})
         if not path.startswith("/api/"):

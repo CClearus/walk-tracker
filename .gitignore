@@ -14,3 +14,6 @@ cloud/.dev.vars
 # watch defaults contain the private key
 resources/properties/properties.xml
 cloud/.prod-key
+
+# Garmin Connect IQ SDK Manager (unzipped here, not part of the project)
+sd/

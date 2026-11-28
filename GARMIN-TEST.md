@@ -73,16 +73,44 @@ You can also start and stop from the simulator's START button. The website follo
 
 ## B. Real watch test
 
-### B1. Put the app on the watch (once per new version)
+### B1. Put the app on the watch
 
-1. Build the store package (needs the **original** developer key):
-   VS Code `Ctrl+Shift+P` → **Monkey C: Export Project**, which makes `bin\WalkTracker.iq`.
-2. https://apps.garmin.com/developer/ → your **Walk Tracker** beta → **upload new version** →
-   `bin\WalkTracker.iq`.
-3. On the phone, in the **Connect IQ** app (same Garmin account) → **Walk Tracker** → **Install / Update**.
+Double-click **`build-watch.bat`**. It makes two files in `bin\`:
+
+| File | For |
+|---|---|
+| `WalkTracker.prg` | **USB**: copy it straight onto the watch (no store, no Connect IQ app) |
+| `WalkTracker.iq` | **Store**: upload as a beta app |
+
+The server address and key are built into both files from `resources\properties\properties.xml`
+(private, git-ignored).
+
+#### Option 1: USB, straight onto the watch (fastest)
+
+1. If the store version of Walk Tracker is on the watch, remove it first: phone **Connect IQ** app →
+   **My Device → Walk Tracker → Delete**. Otherwise the two copies clash.
+2. Plug the **Venu 4** into the PC with its charging cable. If the watch asks, allow the connection.
+3. Open **File Explorer → This PC → Venu 4 → Internal Storage → GARMIN → Apps**.
+4. Copy **`bin\WalkTracker.prg`** into that **Apps** folder.
+5. Unplug the watch. After a few seconds, **Walk Tracker** is in the watch's app list.
+
+- **Update:** build again and copy the new `.prg` over the old one.
+- **Remove:** delete `WalkTracker.prg` from `GARMIN\Apps`.
+- A USB-installed app **can't be configured from the phone**: it always uses the address and key it
+  was built with. To change them, edit `properties.xml`, build again, and copy again. Skip B2.
+- The watch still reaches the internet **through the phone's Garmin Connect app**, so B3 still applies.
+
+#### Option 2: Connect IQ store (beta)
+
+1. https://apps.garmin.com/developer/ → **Upload an App** → `bin\WalkTracker.iq` → tick **Beta App**.
+   - Files are signed with the developer key in `%USERPROFILE%\.garmin\developer_key.der`. This PC uses a
+     **new** key (made 2026-11-28), so upload it as a **new** beta app, not as an update of the old one
+     (the old one was signed with the first PC's key). **Back up this key**: every later update must use it.
+   - If the store says the app ID is already used, the app needs a new ID in `manifest.xml`.
+2. On the phone, in the **Connect IQ** app (same Garmin account) → **Walk Tracker** → **Install**.
    It syncs to the watch over Bluetooth.
 
-### B2. Point the watch at the relay (no rebuild needed)
+### B2. Point the watch at the relay (store install only; no rebuild needed)
 
 In the phone's **Connect IQ** app → **My Device → Walk Tracker → Settings**:
 
