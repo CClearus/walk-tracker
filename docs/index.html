@@ -9,7 +9,7 @@
 <title>RUNO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Mali:wght@700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Mali:wght@700&family=Chakra+Petch:ital,wght@0,400;0,500;0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
   :root {
@@ -26,22 +26,23 @@
     --ok: #2e9e5b;
     --warn: #d9a23a;
     --off: #b9c0b6;
-    --shadow: 0 8px 28px rgba(29, 51, 38, .14);
+    --shadow: 0 1px 2px rgba(29, 51, 38, .14), 0 4px 12px rgba(29, 51, 38, .08);
     --bar-h: 0px;                /* the Garmin status bar is hidden; its status lives in ⚙ Settings */
     --cream: #fbf8e6;
     --pale: linear-gradient(180deg, #f3f7ea 0%, #e3edd1 100%);
-    --card-r: 26px;
+    --card-r: 16px;
+    --nav-h: 64px;                /* bottom bar */
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
-    font-family: "Prompt", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
+    font-family: "Chakra Petch", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
   svg { display: block; }
   .num { font-variant-numeric: tabular-nums; }
-  /* Sport numbers: tall condensed figures for distance / time / pace (Thai labels stay in Prompt) */
+  /* Sport numbers: tall condensed figures for distance / time / pace (Thai text is Chakra Petch) */
   .stat b, .lv-time, .lv-sub, .lv-pkm, .lv-pmeta, .sm-stats b {
-    font-family: "Barlow Condensed", "Prompt", system-ui, sans-serif; font-weight: 700; letter-spacing: .2px; }
+    font-family: "Barlow Condensed", "Chakra Petch", system-ui, sans-serif; font-weight: 700; letter-spacing: .2px; }
 
   /* ===== Garmin test status bar ===== */
   #gbar { display: none !important; }
@@ -59,29 +60,45 @@
   body.is-live #gbar { background: rgba(0, 0, 0, .12); color: rgba(255, 255, 255, .85); border-color: transparent; }
 
   /* ===== Map (moves between the two screens) ===== */
-  #mapIdle { position: fixed; inset: 0; }
+  /* Home = two separate blocks on the pale background: the map card on top, the stats + ▶ card below */
+  body { background: var(--pale); }
+  #mapIdle { position: fixed; top: calc(env(safe-area-inset-top) + 14px); left: 14px; right: 14px; bottom: var(--map-bottom, 260px);
+    border-radius: var(--card-r); overflow: hidden; background: #e9eedb; box-shadow: 0 1px 2px rgba(29, 51, 38, .10), 0 6px 16px rgba(29, 51, 38, .07); }
   #map { position: absolute; inset: 0; }
   .maplibregl-ctrl-attrib { font-family: system-ui, sans-serif; font-size: 10px; }
 
-  /* ===== Screen 1: idle / history ===== */
-  #pill { position: fixed; top: calc(env(safe-area-inset-top) + var(--bar-h) + 12px); left: 16px; max-width: calc(100% - 32px);
-    display: flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px;
+  /* ===== Screen 1: idle ===== */
+  #mapBack { position: fixed; top: calc(env(safe-area-inset-top) + 26px); left: 26px; }
+  #pill { position: fixed; top: calc(env(safe-area-inset-top) + 26px); left: 82px; max-width: calc(100% - 108px - 58px);
+    display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 10px;
     background: var(--card); box-shadow: var(--shadow); font-size: 13px; font-weight: 500;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
 
   .round-btn { width: 46px; height: 46px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow);
     display: grid; place-items: center; color: var(--ink); }
-  #fit { position: fixed; right: 16px; bottom: 0; transition: bottom .25s ease, opacity .2s; }
+  #fit { position: fixed; right: 26px; bottom: calc(var(--map-bottom, 260px) + 12px); }
 
-  #sheet { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 520px;
-    height: min(80dvh, 680px); background: var(--card); border-radius: 32px 32px 0 0;
-    box-shadow: 0 -6px 30px rgba(29, 51, 38, .10); display: flex; flex-direction: column;
-    transition: transform .3s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
-  #peek { touch-action: none; cursor: grab; padding: 10px 24px 22px; flex: none; }
-  .handle { width: 38px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 14px; }
-  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
-  .stat b { display: block; font-size: 36px; line-height: 1.05; }
+  #sheet { position: fixed; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + var(--nav-h) + 10px); margin: 0 auto; max-width: 520px;
+    background: var(--card); border-radius: var(--card-r); box-shadow: 0 1px 2px rgba(29, 51, 38, .10), 0 6px 16px rgba(29, 51, 38, .07); }
+  #peek { padding: 22px 20px 24px; }
+  .handle, .history { display: none; }                   /* history is switched off for now */
+
+  /* Garmin mode: a small heart-rate box beside ▶ (the number you glance at right before starting).
+     The dot pulses at the watch's real heart rate; "--" and a watch mark when the watch isn't sending. */
+  .play-row { position: relative; display: flex; justify-content: center; margin-top: 20px; }
+  .hrbox { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); width: 66px; height: 66px; border-radius: 12px;
+    background: var(--green-soft); display: grid; place-content: center; text-align: center; color: var(--green-deep); }
+  .hrbox b { font-family: "Barlow Condensed", "Chakra Petch", sans-serif; font-size: 28px; font-weight: 700; line-height: 1; }
+  .hrbox small { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+  .hrbox .pulse { position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--off); }
+  .hrbox.on .pulse { background: var(--green); animation: beat var(--beat, 1s) ease-out infinite; }
+  .hrbox.off b { color: var(--off); }
+  .hrbox:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  @keyframes beat { 0% { transform: scale(1); opacity: 1; } 18% { transform: scale(1.7); opacity: .55; } 40%, 100% { transform: scale(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .hrbox.on .pulse { animation: none; } }
+  .stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0 10px; padding: 0 6px; text-align: center; }
+  .stat b { display: block; font-size: clamp(26px, 8.6vw, 36px); line-height: 1.05; white-space: nowrap; }
   .stat span { font-size: 12px; color: var(--muted); }
   /* 📱 / ⌚ : small switch under ▶ */
   .src-toggle { display: flex; align-items: center; justify-content: center; gap: 8px; }
@@ -93,7 +110,7 @@
   .sw[aria-checked="true"] span { transform: translateX(14px); }
   .sw:focus-visible, .src-lbl:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   #play { width: 74px; height: 74px; border-radius: 50%; background: var(--green); color: #fff;
-    display: grid; place-items: center; margin: 16px auto 10px;
+    display: grid; place-items: center; margin: 0;
     box-shadow: 0 10px 24px rgba(36, 86, 59, .35); transition: transform .15s, background .2s, box-shadow .2s; }
   #play:active { transform: scale(.94); }
   #play.waiting { background: #b9c4bb; box-shadow: none; }
@@ -121,12 +138,12 @@
     padding: calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 32px); }
   .au-back { width: 40px; height: 40px; margin: 0 0 2px -10px; display: grid; place-items: center; border-radius: 50%; flex: none; }
   .au-back:focus-visible, .au-btn:focus-visible, .au-link:focus-visible, .au-foot button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-  .au-logo { font-family: "Mali", "Prompt", sans-serif; font-weight: 700; font-size: 66px; line-height: 1.05;
+  .au-logo { font-family: "Mali", "Chakra Petch", sans-serif; font-weight: 700; font-size: 66px; line-height: 1.05;
     color: var(--green); text-align: center; letter-spacing: 1px; }
   .au-tag { text-align: center; font-size: 13px; color: var(--green); margin-top: 6px; }
-  .au-title { text-align: center; font-size: 18px; font-weight: 600; margin: 10px 0 26px; }
+  .au-title { text-align: center; font-size: 20px; font-weight: 700; font-style: italic; margin: 10px 0 26px; }
   .au-grow { flex: 1; min-height: 24px; }
-  .au-hero { text-align: center; font-size: 21px; font-weight: 600; line-height: 1.55; margin: 0; }
+  .au-hero { text-align: center; font-size: 23px; font-weight: 700; font-style: italic; line-height: 1.45; margin: 0; }
   .au-sub { text-align: center; font-size: 13.5px; color: var(--muted); margin: 14px 0 38px; line-height: 1.6; }
   .au-stack { display: flex; flex-direction: column; gap: 12px; }
   .au-logo .o { position: relative; display: inline-block; }
@@ -134,7 +151,7 @@
   .au-mascot { display: block; width: min(74vw, 300px, 100dvh - 480px); min-width: 150px; height: auto; margin: 10px auto 0; flex: none; }
   .au-think { position: relative; width: 150px; margin: 0 auto 18px; }
   .au-think img { display: block; width: 100%; height: auto; }
-  .au-think .q { position: absolute; top: -34px; right: -6px; font: 700 46px/1 "Mali", "Prompt", sans-serif; color: var(--green); transform: rotate(12deg); }
+  .au-think .q { position: absolute; top: -34px; right: -6px; font: 700 46px/1 "Mali", "Chakra Petch", sans-serif; color: var(--green); transform: rotate(12deg); }
   .au-think .q::before { content: ""; position: absolute; left: -16px; top: 22px; width: 10px; height: 3px; border-radius: 2px;
     background: var(--green); box-shadow: 3px -9px 0 var(--green); transform: rotate(-30deg); }
   .au-input { position: relative; }
@@ -146,12 +163,12 @@
   .au-eye svg { width: 22px; height: 22px; }
   .au-eye:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
   .au-outline .g { display: inline-block; width: 19px; height: 19px; vertical-align: -4px; margin-right: 8px; }
-  .au-field { display: block; width: 100%; height: 46px; padding: 0 16px; border-radius: 14px; border: 1px solid #d3dfc0;
+  .au-field { display: block; width: 100%; height: 46px; padding: 0 16px; border-radius: 10px; border: 1px solid #d3dfc0;
     background: #f7faf0; font: inherit; font-size: 14px; color: var(--ink); outline: none; transition: border-color .15s, box-shadow .15s; }
   .au-field::placeholder { color: #93a08e; }
   .au-field:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(36, 86, 59, .12); }
   .au-field[aria-invalid="true"] { border-color: #c8735d; }
-  .au-btn { width: 100%; height: 48px; border-radius: 999px; font-size: 15px; font-weight: 600; flex: none; transition: transform .12s, opacity .2s; }
+  .au-btn { width: 100%; height: 48px; border-radius: 12px; letter-spacing: .2px; font-size: 15px; font-weight: 600; flex: none; transition: transform .12s, opacity .2s; }
   .au-btn:active { transform: scale(.985); }
   .au-btn[disabled] { opacity: .6; }
   .au-primary { background: var(--green); color: #fff; }
@@ -171,7 +188,7 @@
   .au-check input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   .au-check .au-link { font-size: inherit; font-weight: 400; }
   .au-center { text-align: center; }
-  .au-forgot-title { font-size: 24px; font-weight: 600; margin: 0; text-align: center; }
+  .au-forgot-title { font-size: 25px; font-weight: 700; font-style: italic; margin: 0; text-align: center; }
   .au-forgot-sub { text-align: center; font-size: 14.5px; color: #5d6c60; line-height: 1.65; margin: 10px 0 22px; }
   .au-text-btn { margin-top: 14px; font-size: 15px; font-weight: 600; align-self: center; padding: 6px 10px; }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -180,19 +197,20 @@
   /* Green frame with the title on top, everything else in a cream card (user's "Active Running" mockup) */
   #live { position: fixed; inset: 0; background: var(--green-deep); color: #fff; display: none;
     flex-direction: column; align-items: center;
-    padding: calc(env(safe-area-inset-top) + var(--bar-h) + 6px) 14px calc(env(safe-area-inset-bottom) + 14px); }
+    /* a wide green frame like the mockup: room above the title, even sides, a deep band under the card */
+    padding: calc(env(safe-area-inset-top) + clamp(28px, 6dvh, 56px)) 20px calc(env(safe-area-inset-bottom) + clamp(28px, 7dvh, 64px)); }
   /* paused: the light-green pause screen fades in over the green (user's "Pause Running" mockup) */
   #live::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--pale); opacity: 0; transition: opacity .35s ease; }
   #live.paused::before { opacity: 1; }
   body.is-live #live { display: flex; }
-  body.is-live #pill, body.is-live #fit, body.is-live #sheet, body.is-live #gear { display: none; }
-  .lv-title { font-size: 28px; font-weight: 700; line-height: 1.3; transition: color .35s; }
-  .lv-src { margin-top: 1px; font-size: 12px; color: rgba(255, 255, 255, .6); transition: color .35s; }
-  .lv-card { width: 100%; max-width: 480px; flex: 1; min-height: 0; margin-top: 12px; border-radius: var(--card-r);
+  body.is-live #pill, body.is-live #fit, body.is-live #sheet, body.is-live #gear, body.is-live #mapBack { display: none; }
+  .lv-title { font-size: 36px; font-weight: 700; font-style: italic; letter-spacing: -.3px; line-height: 1.25; transition: color .35s; }
+  .lv-src { display: none; }
+  .lv-card { width: 100%; max-width: 480px; flex: 1; min-height: 0; margin-top: clamp(14px, 3dvh, 24px); border-radius: var(--card-r);
     background: var(--cream); color: var(--ink); display: flex; flex-direction: column; align-items: center; padding: 22px 16px 18px;
     transition: background-color .35s; }
   .lv-phead, .lv-pctrl { display: none; }
-  #live.paused .lv-title { color: var(--ink); margin-top: 22px; }
+  #live.paused .lv-title { color: var(--ink); }
   #live.paused .lv-src { color: var(--muted); }
   #live.paused .lv-card { background-color: transparent; padding: 0 6px 8px; }
   #live.paused .lv-time, #live.paused .lv-sub, #live.paused .lv-extra, #live.paused .lv-ctrl, #live.paused .lv-note { display: none; }
@@ -209,16 +227,21 @@
   .lv-sub { display: flex; gap: 24px; margin-top: 10px; font-size: 24px; font-weight: 600; color: var(--ink); }
   .lv-extra { margin-top: 4px; min-height: 18px; font-size: 13px; color: var(--muted); }
   .lv-map { position: relative; width: 100%; flex: 1; min-height: 150px; margin: 16px 0 20px;
-    border-radius: 20px; overflow: hidden; background: #e9eedb; }
+    border-radius: 12px; overflow: hidden; background: #e9eedb; }
   #follow { position: absolute; right: 12px; bottom: 12px; z-index: 2; }
 
   /* You-are-here marker: dot + heading beam */
   .me-mk { width: 120px; height: 120px; pointer-events: none; }
   .me-mk .beam { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .3s; }
   .me-mk.no-heading .beam { opacity: 0; }
+  /* distance bubble over the end of the trail */
+  .kmtag { padding: 3px 9px; border-radius: 10px; background: #fff; color: var(--green-deep);
+    font: 700 15px/1.2 "Barlow Condensed", "Chakra Petch", sans-serif; white-space: nowrap; box-shadow: 0 3px 10px rgba(29, 51, 38, .22); }
+  .kmtag::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px;
+    background: #fff; transform: rotate(45deg); border-radius: 0 0 2px 0; }
   .me-mk .me-dot { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px;
-    border-radius: 50%; background: var(--route); border: 3px solid #fff;
-    box-shadow: 0 0 0 8px rgba(59, 111, 223, .16), 0 2px 6px rgba(0, 0, 0, .25); }
+    border-radius: 50%; background: #86e04f; border: 3px solid #fff;
+    box-shadow: 0 0 0 8px rgba(110, 201, 70, .22), 0 0 18px rgba(134, 224, 79, .7), 0 2px 6px rgba(0, 0, 0, .25); }
   .lv-ctrl { display: flex; gap: 56px; }
   .lv-btn { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; transition: transform .15s, opacity .2s; }
   .lv-btn:active { transform: scale(.94); }
@@ -226,6 +249,7 @@
   #pauseBtn { background: var(--green-deep); color: #fff; }
   #stopBtn { background: var(--peach); color: var(--ink); }
   .lv-note { margin-top: 10px; min-height: 18px; font-size: 12.5px; color: var(--muted); text-align: center; }
+  .lv-note:empty { display: none; }
 
   /* Start / stop transition: the green frame slides in from the screen edges and stops at the cream card,
      then the card's content rises in. Stop runs it backwards. */
@@ -245,21 +269,102 @@
     background: var(--pale); color: var(--ink); text-align: center;
     padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 22px); }
   body.is-summary #summary { display: flex; }
-  body.is-summary #pill, body.is-summary #fit, body.is-summary #gear { display: none; }
-  #smClose { position: absolute; top: calc(env(safe-area-inset-top) + 16px); right: 16px; width: 40px; height: 40px; box-shadow: none; background: rgba(255, 255, 255, .7); }
+  body.is-summary #pill, body.is-summary #fit, body.is-summary #gear, body.is-summary #mapBack { display: none; }
+  #smClose { position: absolute; top: calc(env(safe-area-inset-top) + 14px); left: 10px; width: 44px; height: 44px; border-radius: 50%;
+    display: grid; place-items: center; color: var(--ink); }
+  #smClose:focus-visible, #continueBtn:focus-visible, #shareBtn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   .sm-art { width: 150px; height: auto; flex: none; margin-top: 10px; }
-  .sm-title { margin: 22px 0 0; font-size: 24px; font-weight: 700; line-height: 1.45; }
-  .sm-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: 420px; margin-top: 26px; }
-  .sm-stats b { display: block; font-size: 28px; line-height: 1.1; }
+  .sm-title { margin: 18px 0 0; font-size: 26px; font-weight: 700; font-style: italic; line-height: 1.35; }
+  /* the white card: stats, map and the two buttons */
+  .sm-card { width: 100%; max-width: 480px; flex: none; margin-top: 20px; padding: 18px 14px 14px; border-radius: var(--card-r);
+    background: #fff; box-shadow: 0 1px 2px rgba(29, 51, 38, .10), 0 6px 16px rgba(29, 51, 38, .07); }
+  .sm-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0 10px; width: 100%; padding: 0 4px; }
+  .sm-stats b { display: block; font-size: clamp(22px, 7vw, 28px); line-height: 1.1; white-space: nowrap; }
   .sm-stats span { font-size: 12px; color: var(--muted); }
-  .sm-map { position: relative; width: 100%; max-width: 480px; flex: 1 1 220px; min-height: 180px; margin-top: 16px;
-    border-radius: 20px; overflow: hidden; background: #e9eedb; }
-  #shareBtn { max-width: 480px; margin-top: 22px; }
+  .sm-map { position: relative; width: 100%; height: clamp(190px, 30dvh, 260px); margin-top: 14px;
+    border-radius: 12px; overflow: hidden; background: #e9eedb; }
+  #shareBtn { margin-top: 16px; }
+  #continueBtn { margin-top: 10px; }
+  /* Garmin runs: heart rate over time, below the card (scroll down) */
+  .sm-hr { margin: 18px -14px 0; padding: 16px 14px 0; border-top: 1px solid var(--line); text-align: left; }   /* same white card, below a divider */
+  .sm-hr h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .sm-hr-meta { margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+  .sm-hr-meta b { font: 700 17px/1 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--ink); }
+  .hr-chart { position: relative; margin-top: 10px; touch-action: pan-y; }
+  .hr-chart svg { display: block; width: 100%; height: 170px; overflow: visible; }
+  .hr-chart .grid { stroke: #e8ece1; stroke-width: 1; }
+  .hr-chart .tick { font: 500 10.5px "Chakra Petch", sans-serif; fill: var(--muted); }
+  .hr-chart .line { fill: none; stroke: #2f8f4e; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .hr-chart .area { fill: #2f8f4e; opacity: .10; }
+  .hr-chart .cross { stroke: var(--ink); stroke-width: 1; opacity: .35; }
+  .hr-chart .dot { fill: #2f8f4e; stroke: #fff; stroke-width: 2; }
+  .hr-tip { position: absolute; top: -6px; transform: translateX(-50%); padding: 3px 8px; border-radius: 8px; background: var(--ink); color: #fff;
+    font: 600 12px/1.3 "Chakra Petch", sans-serif; white-space: nowrap; pointer-events: none; }
+  .sm-hr-table { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .sm-hr-table summary { cursor: pointer; }
+  .sm-hr-table table { width: 100%; margin-top: 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .sm-hr-table td, .sm-hr-table th { padding: 3px 4px; text-align: left; border-bottom: 1px solid #eef1e8; font-weight: 400; }
   #summary.enter > * { animation: lvIn .5s cubic-bezier(.2, .8, .2, 1) both; }
   #summary.enter > :nth-child(3) { animation-delay: .06s; }
   #summary.enter > :nth-child(4) { animation-delay: .12s; }
   #summary.enter > :nth-child(5) { animation-delay: .18s; }
-  #summary.enter > :nth-child(6) { animation-delay: .24s; }
+
+  /* ===== Home (main menu, user's "Home" mockup) ===== */
+  #homeView, #tabView { position: fixed; inset: 0; z-index: 12; overflow-y: auto; background: var(--pale); color: var(--ink);
+    padding: calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + var(--nav-h) + 18px); }
+  .hm { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
+  .hm-head { display: flex; align-items: center; justify-content: space-between; }
+  .hm-head h1 { margin: 0; font-size: 24px; font-weight: 700; font-style: italic; }
+  .hm-bell { width: 42px; height: 42px; display: grid; place-items: center; color: var(--green-deep); border-radius: 12px; }
+  .hm-hero { position: relative; flex: none; height: clamp(170px, 100dvh - 520px, 290px); border-radius: var(--card-r); overflow: hidden;
+    background:
+      radial-gradient(circle at 12% 92%, #9fc96e 0 17%, transparent 17.5%),
+      radial-gradient(circle at 30% 100%, #b5d886 0 20%, transparent 20.5%),
+      radial-gradient(circle at 88% 90%, #93c062 0 22%, transparent 22.5%),
+      radial-gradient(circle at 70% 104%, #aad27b 0 21%, transparent 21.5%),
+      radial-gradient(ellipse at 50% 120%, #c9e3a2 0 45%, transparent 45.5%),
+      linear-gradient(180deg, #eef7e1 0%, #dcedc2 100%);
+    box-shadow: 0 1px 2px rgba(29, 51, 38, .10), 0 6px 16px rgba(29, 51, 38, .07); }
+  .hm-hero img { position: absolute; left: 50%; bottom: 6px; height: 72%; width: auto; transform: translateX(-46%); }
+  .hm-bubble { position: absolute; top: 12px; left: 50%; transform: translateX(-50%) rotate(-2deg); z-index: 1; padding: 7px 16px;
+    border-radius: 16px; background: #fffdf1; border: 2px solid #5b3a24; text-align: center;
+    font: 700 17px/1.3 "Mali", "Chakra Petch", sans-serif; color: var(--green-deep); white-space: nowrap; }
+  .hm-bubble::after { content: ""; position: absolute; left: 34%; bottom: -9px; width: 14px; height: 14px; background: #fffdf1;
+    border-right: 2px solid #5b3a24; border-bottom: 2px solid #5b3a24; transform: rotate(45deg); }
+  .hm-card { flex: none; padding: 14px 16px; border-radius: var(--card-r); background: #fff; box-shadow: 0 1px 2px rgba(29, 51, 38, .10), 0 6px 16px rgba(29, 51, 38, .07); }
+  .hm-total { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .hm-total span, .hm-week-t { font-size: 12.5px; color: var(--muted); }
+  .hm-total b { display: block; font: 700 32px/1.05 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--ink); }
+  .hm-rank { display: flex; align-items: center; gap: 8px; text-align: right; }
+  .hm-rank svg { width: 46px; height: 50px; flex: none; }
+  .hm-rank b { font-family: "Chakra Petch", sans-serif; font-size: 22px; line-height: 1.1; }
+  /* this week: a dark green card, rounded pill bars, olive past days, bright lime today (user's reference) */
+  .hm-week { background: var(--green-deep); color: #e8f2df; }
+  .hm-week .hm-week-t { color: rgba(232, 242, 223, .7); }
+  .hm-week-t b { font: 700 18px/1 "Barlow Condensed", "Chakra Petch", sans-serif; color: #fff; }
+  .hm-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; align-items: end; height: 100px; margin-top: 14px; }
+  .hm-bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; }
+  .hm-bar i { display: block; width: 100%; max-width: 26px; min-height: 8px; border-radius: 999px;
+    background: linear-gradient(180deg, #8fae4c 0%, #5f7f34 100%); }
+  .hm-bar.best i { background: linear-gradient(180deg, #a6c95a 0%, #78993d 100%); }
+  .hm-bar.today i { background: linear-gradient(180deg, #d3ff6b 0%, #a7e33f 100%); box-shadow: 0 0 12px rgba(190, 245, 90, .35); }
+  .hm-bar small { font-size: 10.5px; color: rgba(232, 242, 223, .55); line-height: 1; }
+  .hm-bar.today small { color: #d3ff6b; font-weight: 700; }
+  .hm-go { margin-top: auto; flex: none; }
+  #tabView .hm { align-items: center; justify-content: center; text-align: center; }
+  #tabView img { width: 150px; height: auto; }
+  #tabView h2 { margin: 12px 0 2px; font-size: 22px; font-style: italic; }
+  #tabView p { margin: 0; color: var(--muted); }
+
+  #nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 13; height: calc(env(safe-area-inset-bottom) + var(--nav-h));
+    padding-bottom: env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(4, 1fr); background: #fff;
+    border-radius: 18px 18px 0 0; box-shadow: 0 -1px 0 rgba(29, 51, 38, .06), 0 -6px 16px rgba(29, 51, 38, .06); }
+  #nav[hidden] { display: none; }
+  #nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #8b998e;
+    font-size: 11.5px; font-weight: 500; }
+  #nav button svg { width: 26px; height: 26px; }
+  #nav button[aria-current="page"] { color: var(--green-deep); font-weight: 700; }
+  #nav button:focus-visible, .hm-bell:focus-visible { outline: 2px solid var(--green); outline-offset: -4px; }
 
   /* map style choice in Settings */
   .seg { display: flex; padding: 3px; border-radius: 999px; background: var(--green-soft); }
@@ -268,7 +373,7 @@
   .seg button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
   /* ===== Settings (⚙ top-right) ===== */
-  #gear { position: fixed; top: calc(env(safe-area-inset-top) + var(--bar-h) + 12px); right: 16px; }
+  #gear { position: fixed; top: calc(env(safe-area-inset-top) + 26px); right: 26px; }
   #settings { width: min(100% - 32px, 400px); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: 24px;
     background: var(--card); color: var(--ink); box-shadow: 0 20px 50px rgba(29, 51, 38, .25); font-family: inherit; }
   #settings::backdrop { background: rgba(29, 51, 38, .35); }
@@ -332,18 +437,62 @@
   </div>
 </dialog>
 
+<button id="mapBack" class="round-btn" aria-label="กลับหน้าหลัก"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+
+<!-- Home (main menu) -->
+<section id="homeView" hidden>
+  <div class="hm">
+    <header class="hm-head">
+      <h1 id="hmHello">สวัสดี, นักวิ่ง!</h1>
+      <button class="hm-bell" id="hmBell" aria-label="การแจ้งเตือน"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-5.5-1.5-1.8V10a5.5 5.5 0 0 0-4.25-5.36V3.75a1.25 1.25 0 0 0-2.5 0v.89A5.5 5.5 0 0 0 6.5 10v4.7L5 16.5V18h14z"/></svg></button>
+    </header>
+    <div class="hm-hero">
+      <div class="hm-bubble">วันนี้เราออกไป<br>วิ่งด้วยกันไหม!</div>
+      <img src="img/panda-run.webp" width="484" height="501" alt="">
+    </div>
+    <div class="hm-card hm-total">
+      <div><span>ระยะทางรวม</span><b class="num" id="hmTotal">0.0 km</b></div>
+      <div class="hm-rank">
+        <svg viewBox="0 0 46 50" aria-hidden="true"><defs><linearGradient id="slv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2f4f3"/><stop offset=".5" stop-color="#b9c0bd"/><stop offset="1" stop-color="#8e9894"/></linearGradient></defs>
+          <path d="M23 2 42 9v14c0 12-8.5 21-19 25C12.5 44 4 35 4 23V9z" fill="url(#slv)" stroke="#6f7975" stroke-width="2"/>
+          <g fill="#6f7975"><ellipse cx="23" cy="29" rx="6" ry="5"/><circle cx="15.5" cy="21.5" r="2.6"/><circle cx="20" cy="17" r="2.6"/><circle cx="26" cy="17" r="2.6"/><circle cx="30.5" cy="21.5" r="2.6"/></g></svg>
+        <div><span>แรงค์ปัจจุบัน</span><b>Silver</b></div>
+      </div>
+    </div>
+    <div class="hm-card hm-week">
+      <div class="hm-week-t">กิจกรรมวันนี้ <b class="num" id="hmToday">0.0 km</b></div>
+      <div class="hm-bars" id="hmBars" role="img" aria-label="ระยะทาง 7 วันล่าสุด"></div>
+    </div>
+    <button class="au-btn au-primary hm-go" id="hmGo">เริ่มวิ่งเลย →</button>
+  </div>
+</section>
+
+<!-- Club / Quests / Profile: coming soon -->
+<section id="tabView" hidden>
+  <div class="hm"><img src="img/panda-think.webp" width="150" height="173" alt=""><h2 id="tabTitle"></h2><p>กำลังจะมาเร็วๆ นี้</p></div>
+</section>
+
+<nav id="nav" hidden aria-label="เมนูหลัก">
+  <button data-tab="map"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 3.2 3 5.3v15.5l5.5-2.1zm1.5-.1v15.6l4 2.2V5.3zm5.5 2.2v15.6L21 18.9V3.3z"/></svg>Map</button>
+  <button data-tab="club"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7" r="3.3"/><circle cx="5" cy="9" r="2.5"/><circle cx="19" cy="9" r="2.5"/><path d="M12 11.5c3.4 0 6 1.9 6 4.6V19H6v-2.9c0-2.7 2.6-4.6 6-4.6zM5 12.8c.5 0 1 .05 1.4.15A5.6 5.6 0 0 0 4.6 16.6V19H1v-2.4c0-2.2 1.8-3.8 4-3.8zm14 0c2.2 0 4 1.6 4 3.8V19h-3.6v-2.4a5.6 5.6 0 0 0-1.8-3.65c.45-.1.9-.15 1.4-.15z"/></svg>Club</button>
+  <button data-tab="quests"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2.5h6a1 1 0 0 1 1 1V4h2.5A1.5 1.5 0 0 1 20 5.5v15a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-15A1.5 1.5 0 0 1 5.5 4H8v-.5a1 1 0 0 1 1-1zm3 15.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm.1-9.3c-1.9 0-3.3 1.1-3.4 2.8h2c.1-.6.6-1 1.3-1 .8 0 1.3.4 1.3 1 0 .5-.3.8-1 1.2-1 .6-1.4 1.2-1.3 2.4v.4h1.9v-.3c0-.6.2-.9 1-1.3.9-.5 1.5-1.2 1.5-2.3 0-1.7-1.4-2.9-3.3-2.9z"/></svg>Quests</button>
+  <button data-tab="profile"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4.2a3.3 3.3 0 1 1 0 6.6 3.3 3.3 0 0 1 0-6.6zM12 20a8 8 0 0 1-6.2-2.95C6.9 15.4 9.3 14.5 12 14.5s5.1.9 6.2 2.55A8 8 0 0 1 12 20z"/></svg>Profile</button>
+</nav>
+
 <div id="sheet">
   <div id="peek">
     <div class="handle"></div>
     <div class="stats">
-      <div class="stat"><b class="num" id="sDist">0.00</b><span>กม.</span></div>
-      <div class="stat"><b class="num" id="sTime">00:00</b><span>เวลา</span></div>
-      <div class="stat"><b class="num" id="sPace">0'00"</b><span>/กม.</span></div>
+      <div class="stat"><b class="num" id="sDist">0.00</b><span>km</span></div>
+      <div class="stat"><b class="num" id="sTime">00:00</b><span>time</span></div>
+      <div class="stat"><b class="num" id="sPace">0'00"</b><span>/km</span></div>
     </div>
-    <button id="play" aria-label="เริ่มเดิน">
-      <svg width="26" height="26" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>
-    </button>
-    <div class="play-hint" id="playHint">เริ่มเดินด้วย GPS โทรศัพท์</div>
+    <div class="play-row">
+      <button class="hrbox off" id="hrBox" hidden><span class="pulse" aria-hidden="true"></span><b class="num" id="hrVal">--</b><small id="hrUnit">bpm</small></button>
+      <button id="play" aria-label="เริ่มเดิน">
+        <svg width="26" height="26" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>
+      </button>
+    </div>
   </div>
   <div class="history">
     <h2>ประวัติการเดิน</h2>
@@ -445,16 +594,25 @@
 
 <!-- Run summary (after จบการวิ่ง) -->
 <section id="summary" aria-labelledby="smTitle">
-  <button class="round-btn" id="smClose" aria-label="ปิด"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button id="smClose" aria-label="กลับหน้าหลัก"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
   <img class="sm-art" src="img/panda-finish.webp" width="251" height="261" alt="">
   <h1 class="sm-title" id="smTitle">ยอดเยี่ยม!<br>วันนี้คุณทำได้แล้ว</h1>
-  <div class="sm-stats">
-    <div><b class="num" id="smDist">0.00 km</b><span>ระยะทาง</span></div>
-    <div><b class="num" id="smTime">00:00:00</b><span>เวลา</span></div>
-    <div><b class="num" id="smPace">0'00"</b><span>เพซ</span></div>
+  <div class="sm-card">
+    <div class="sm-stats">
+      <div><b class="num" id="smDist">0.00 km</b><span>ระยะทาง</span></div>
+      <div><b class="num" id="smTime">00:00:00</b><span>เวลา</span></div>
+      <div><b class="num" id="smPace">0'00"</b><span>เพซ</span></div>
+    </div>
+    <div class="sm-map" id="mapSummary"></div>
+    <button type="button" class="au-btn au-primary" id="shareBtn">แชร์กิจกรรม</button>
+    <button type="button" class="au-btn au-outline" id="continueBtn">ดำเนินการต่อ</button>
+    <div class="sm-hr" id="smHr" hidden>
+      <h2>อัตราการเต้นหัวใจ</h2>
+      <div class="sm-hr-meta" id="smHrMeta"></div>
+      <div class="hr-chart" id="hrChart"></div>
+      <details class="sm-hr-table"><summary>ดูเป็นตาราง</summary><table id="hrTable"></table></details>
+    </div>
   </div>
-  <div class="sm-map" id="mapSummary"></div>
-  <button type="button" class="au-btn au-primary" id="shareBtn">แชร์กิจกรรม</button>
 </section>
 <div id="runFx" hidden><div class="hole"></div></div>
 
@@ -475,6 +633,7 @@ const DEMO = params.has('demo');
 const EMPTY = { type: 'FeatureCollection', features: [] };
 const LIVE_TIMEOUT = 60, LIVE_LOST = 12;                 // Garmin: seconds without updates
 const MIN_STEP = 6, MAX_SPEED = 12, MAX_ACC = 35;        // phone GPS filters: m, m/s, m
+const LINK_GAP = 40;                                     // m: farther than this, the dot isn't joined to the line
 const ICON_PAUSE = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.5"/><rect x="14" y="4.5" width="4" height="15" rx="1.5"/></svg>';
 const ICON_PLAY = '<svg width="28" height="28" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>';
 
@@ -487,10 +646,10 @@ const store = {
 // Server in the cloud (cloud/ folder, Cloudflare Workers): accounts, walks and the Garmin relay, used when
 // no other server is set, so everything works with the PC switched off.
 const CLOUD_SERVER = 'https://walk-tracker.whywyoudo.workers.dev';
-if (params.get('server') !== null) {                     // ?server=https://…  (empty = back to default)
-  const s = params.get('server').trim().replace(/\/+$/, '');
-  s ? store.set('garminServer', s) : store.del('garminServer');
-}
+// ?server=https://… in the address bar (testing only) points this page at another server for this visit.
+// Without it the page always uses the cloud server, which is where the watch sends its runs.
+const FORCED_SERVER = (params.get('server') || '').trim().replace(/\/+$/, '') || null;
+store.del('garminServer');                               // an address saved by older versions is no longer used
 if (params.get('key') !== null) {                        // ?key=…  private link: links the watch to the account
   const k = params.get('key').trim();
   k ? store.set('garminKey', k) : store.del('garminKey');
@@ -594,28 +753,39 @@ function setMapStyle(s) {
   map.setStyle(STYLE_URL, { diff: false });
   renderSettings();
 }
+// The trail: deep green where the run began, brightening to lime at the newest point, with a soft glow.
+const TRAIL = { from: '#1d6b43', mid: '#3fa34d', to: '#86e04f' };
+const trailGradient = ['interpolate', ['linear'], ['line-progress'], 0, TRAIL.from, .6, TRAIL.mid, 1, TRAIL.to];
 function addOverlays() {
-  map.addSource('route', { type: 'geojson', data: EMPTY });
-  map.addLayer({ id: 'route-casing', type: 'line', source: 'route',
-    layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': 9, 'line-opacity': .9 } });
-  map.addLayer({ id: 'route', type: 'line', source: 'route',
-    layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': PAL.route, 'line-width': 5 } });
+  map.addSource('route', { type: 'geojson', data: EMPTY, lineMetrics: true });   // lineMetrics: needed for the gradient
+  const round = { 'line-join': 'round', 'line-cap': 'round' };
+  map.addLayer({ id: 'route-glow', type: 'line', source: 'route', layout: round,
+    paint: { 'line-gradient': trailGradient, 'line-width': 16, 'line-blur': 10, 'line-opacity': .45 } });
+  map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: round,
+    paint: { 'line-color': '#fff', 'line-width': 8.5, 'line-opacity': .85 } });
+  map.addLayer({ id: 'route', type: 'line', source: 'route', layout: round,
+    paint: { 'line-gradient': trailGradient, 'line-width': 5 } });
   map.addSource('start', { type: 'geojson', data: EMPTY });
   map.addLayer({ id: 'start', type: 'circle', source: 'start',
-    paint: { 'circle-radius': 6, 'circle-color': '#2e7d4f', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+    paint: { 'circle-radius': 5.5, 'circle-color': TRAIL.from, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
+  map.addSource('end', { type: 'geojson', data: EMPTY });
+  map.addLayer({ id: 'end-glow', type: 'circle', source: 'end',
+    paint: { 'circle-radius': 15, 'circle-color': TRAIL.to, 'circle-opacity': .35, 'circle-blur': .8 } });
+  map.addLayer({ id: 'end', type: 'circle', source: 'end',
+    paint: { 'circle-radius': 7.5, 'circle-color': TRAIL.to, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
 }
 
-const pinEl = document.createElement('div');
-pinEl.innerHTML = '<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43C17 43 32 27.5 32 16.5A15 15 0 0 0 2 16.5C2 27.5 17 43 17 43Z" fill="#e8664a" stroke="#fff" stroke-width="2.5"/><circle cx="17" cy="16.5" r="5.5" fill="#fff"/></svg>';
-pinEl.style.filter = 'drop-shadow(0 4px 6px rgba(0,0,0,.2))';
-const pin = new maplibregl.Marker({ element: pinEl, anchor: 'bottom' });
+// Distance bubble at the end of the trail ("2.4 km"), like a tag hanging over the newest point
+const kmEl = document.createElement('div');
+kmEl.className = 'kmtag num';
+const kmTag = new maplibregl.Marker({ element: kmEl, anchor: 'bottom', offset: [0, -16] });
 
 // "You are here": blue dot + a light beam pointing where you face (like Google Maps).
 // The marker rotates with the map, so the beam always points at the real-world heading.
 const meEl = document.createElement('div');
 meEl.className = 'me-mk';
 meEl.innerHTML = '<svg class="beam" viewBox="0 0 120 120"><defs><radialGradient id="bm" cx="60" cy="60" r="56" gradientUnits="userSpaceOnUse">'
-  + '<stop offset="0" stop-color="#3b6fdf" stop-opacity=".55"/><stop offset="1" stop-color="#3b6fdf" stop-opacity="0"/></radialGradient></defs>'
+  + '<stop offset="0" stop-color="#5cc93b" stop-opacity=".55"/><stop offset="1" stop-color="#5cc93b" stop-opacity="0"/></radialGradient></defs>'
   + '<path d="M60 60 L32 11.5 A56 56 0 0 1 88 11.5 Z" fill="url(#bm)"/></svg><div class="me-dot"></div>';
 const meMarker = new maplibregl.Marker({ element: meEl, rotationAlignment: 'map', pitchAlignment: 'map' });
 let meShown = false;
@@ -632,12 +802,21 @@ function setHeading(deg) {
 const toLngLat = ([lat, lon]) => [lon, lat];
 const lineOf = c => c.length > 1 ? { type: 'Feature', geometry: { type: 'LineString', coordinates: c } } : EMPTY;
 const pointOf = c => c ? { type: 'Feature', geometry: { type: 'Point', coordinates: c } } : EMPTY;
-function draw(route, start, me, end) {
+// route: [lng, lat] points; start: first point; me: live position (moving dot) or null;
+// end: last point of a finished run or null; meters: distance for the bubble (null = no bubble)
+let kmShown = false;
+function draw(route, start, me, end, meters = null) {
   if (!mapReady) return;
   map.getSource('route').setData(lineOf(route));
   map.getSource('start').setData(pointOf(start));
+  map.getSource('end').setData(pointOf(end));
   setMe(me);
-  if (end) pin.setLngLat(end).addTo(map); else pin.remove();
+  const at = me || end;
+  if (at && meters != null && route.length > 1) {
+    kmEl.textContent = (meters / 1000).toFixed(meters < 10000 ? 2 : 1) + ' km';
+    kmTag.setLngLat(at);
+    if (!kmShown) { kmTag.addTo(map); kmShown = true; }
+  } else if (kmShown) { kmTag.remove(); kmShown = false; }
 }
 
 // ---- Heading (degrees from north) ----------------------------------------------------------------
@@ -794,7 +973,7 @@ function demoGeo() {
   let timer = null;
   return {
     watchPosition(ok) {
-      const t0 = Date.now();
+      const t0 = ph ? ph.start : Date.now();             // after a reload, carry on round the loop (no jump back)
       const tick = () => {
         const a = (Date.now() - t0) / 1000 * 1.4 / R + Math.sin(Date.now() / 7000) * .02;
         ok({ coords: { latitude: lat0 + R * Math.sin(a) / 111320, longitude: lon0 + R * Math.cos(a) / (111320 * Math.cos(lat0 * Math.PI / 180)),
@@ -812,7 +991,7 @@ function demoGeo() {
  * ================================================================================================ */
 let API = null;                 // the session's server once it answered ('' = the server that served this page)
 let gStatus = 'none';           // none | offline | nolink (watch not linked to this account) | server (no watch) | online (watch here) | live
-let gLive = null, gClock = null, gLastId = null, pending = null;
+let gLive = null, gClock = null, gLastId = null, pending = null, gHrs = [];   // gHrs: [elapsed s, bpm] seen during the run
 let gWatch = null;              // {age, gps, bat, state}: the watch app's last "I'm here"
 let startAt = 0;                // ▶ pressed in Garmin mode, waiting for the watch to start
 let srcMode = store.get('srcMode', 'phone');    // the 📱 / ⌚ switch on screen 1
@@ -820,10 +999,11 @@ const WATCH_FRESH = 12;         // s: the watch says hello every 4 s while its a
 const watchHere = () => !!(gWatch && gWatch.age < WATCH_FRESH && API !== null && gStatus !== 'nolink');
 const watchGps = () => watchHere() && gWatch.gps >= 2;          // 2 = POOR or better (has a position)
 
-// Where to sign in: a server you set yourself, then the PC server if it served this page, then the cloud.
+// Where to sign in: a server you set yourself (?server=…), then the cloud (where the watch sends its data),
+// then the PC server that served this page (only if the cloud can't be reached).
 async function findAuthServer() {
   const own = location.protocol.startsWith('http') && !/github\.io$/.test(location.hostname) ? '' : null;
-  const bases = [...new Set([store.get('garminServer', null), own, CLOUD_SERVER].filter(b => b !== null))];
+  const bases = [...new Set([FORCED_SERVER, CLOUD_SERVER, own].filter(b => b !== null))];
   for (const base of bases) {
     try {
       const r = await fetch(base + '/api/ping', { cache: 'no-store' });
@@ -892,7 +1072,7 @@ async function pollGarmin() {
       startAt = 0; toast('นาฬิกาไม่ตอบรับ · เปิดแอป Walk Tracker บนนาฬิกา');
     }
     if (gLive) {                                     // walk ended: the saved walk shows up via refresh()
-      const run = { distance: gLive.dist, duration: gLive.t, points: gLive.trail };
+      const run = { id: gLive.id, distance: gLive.dist, duration: gLive.t, points: gLive.trail, hr: gHrs.slice() };
       const watching = mode === 'live';
       gLive = null; pending = null;
       if (dotSource === 'garmin') resetDot();
@@ -906,9 +1086,10 @@ async function pollGarmin() {
   startAt = 0;
   gStatus = 'live';
   const isNew = d.id !== gLastId;
-  if (isNew) { gLastId = d.id; if (!ph) resetDot(); }
+  if (isNew) { gLastId = d.id; gHrs = []; if (!ph) resetDot(); }
   const prev = gLive;
   gLive = d;
+  if (d.hr) { const lh = gHrs[gHrs.length - 1]; if (!lh || lh[0] !== d.t) gHrs.push([d.t, d.hr]); }   // backup if the saved walk has none
   if (!prev || isNew || prev.t !== d.t || prev.paused !== d.paused) gClock = { t: d.t + (d.paused ? 0 : d.age), at: performance.now() };
   if (pending && !d.pendingCmd && pending.cmd !== 'stop' && (pending.cmd === 'pause') === !!d.paused) pending = null;
   if (pending && Date.now() - pending.at > 15000) pending = null;
@@ -1000,6 +1181,7 @@ function setMode(m) {
     if (m === 'live') { follow = true; followNow(true); }
     else if (m === 'summary') { const s = $('summary'); s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); fitSummary(); }
     else { place(false); fitRoute(false); }
+    updateTabs();
     render();
   };
   const fromPause = mode === 'live' && $('live').classList.contains('paused');
@@ -1076,7 +1258,8 @@ function renderSummary() {
   $('smTime').textContent = clock(r.duration, true);
   $('smPace').textContent = r.duration && r.distance ? pace(r.distance / r.duration) : "0'00\"";
   const pts = r.points.map(toLngLat);
-  draw(pts, pts[0], null, pts.length > 1 ? pts[pts.length - 1] : null);
+  draw(pts, pts[0], null, pts.length > 1 ? pts[pts.length - 1] : null, r.distance);
+  renderHrChart(r.hr);
 }
 function fitSummary() {
   if (!mapReady || !summaryRun || !summaryRun.points.length) return;
@@ -1084,7 +1267,60 @@ function fitSummary() {
   for (const p of summaryRun.points) b.extend(toLngLat(p));
   map.fitBounds(b, { padding: 36, maxZoom: 17, duration: 0 });
 }
-$('smClose').onclick = () => { setMode('idle'); fitRoute(false); };
+$('smClose').onclick = $('continueBtn').onclick = () => { setMode('idle'); setTab('home'); };
+
+// ---- Heart-rate graph (Garmin runs): bpm over elapsed time, one series, no legend ----
+function renderHrChart(s) {
+  const box = $('smHr');
+  if (!s || s.length < 2) { box.hidden = true; return; }
+  box.hidden = false;
+  const wrap = $('hrChart');
+  const W = Math.max(260, Math.round(wrap.clientWidth || 330)), H = 170, L = 30, R = 10, T = 12, B = 24;
+  const t0 = s[0][0], t1 = Math.max(s[s.length - 1][0], t0 + 1);
+  const bpm = s.map(p => p[1]);
+  const avg = Math.round(bpm.reduce((a, b) => a + b, 0) / bpm.length), max = Math.max(...bpm), min = Math.min(...bpm);
+  const step = max - min > 50 ? 20 : 10;
+  const lo = Math.floor((min - 4) / step) * step, hi = Math.ceil((max + 4) / step) * step;
+  const x = t => L + (t - t0) / (t1 - t0) * (W - L - R);
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const mins = (t1 - t0) / 60;
+  const mStep = [1, 2, 5, 10, 15, 30, 60, 120].find(m => mins / m <= 5) || 240;
+  let g = '';
+  for (let v = lo; v <= hi; v += step) {
+    g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`;
+  }
+  for (let m = 0; m <= mins + 1e-9; m += mStep) {
+    const tx = x(t0 + m * 60);
+    g += `<text class="tick" x="${tx}" y="${H - 6}" text-anchor="${m === 0 ? 'start' : 'middle'}">${m}${m + mStep > mins ? ' นาที' : ''}</text>`;
+  }
+  const pts = s.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`);
+  const base = y(lo);
+  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="อัตราการเต้นหัวใจตลอดการวิ่ง เฉลี่ย ${avg} สูงสุด ${max} ครั้งต่อนาที">${g}`
+    + `<path class="area" d="M${x(s[0][0])},${base} L${pts.join(' L')} L${x(s[s.length - 1][0])},${base} Z"/>`
+    + `<path class="line" d="M${pts.join(' L')}"/>`
+    + `<line class="cross" id="hrCross" y1="${T}" y2="${base}" visibility="hidden"/><circle class="dot" id="hrDot" r="4.5" visibility="hidden"/></svg>`
+    + `<div class="hr-tip" id="hrTip" hidden></div>`;
+  $('smHrMeta').innerHTML = `เฉลี่ย <b>${avg}</b> bpm · สูงสุด <b>${max}</b> bpm`;
+  // touch / hover: crosshair + value at the nearest sample
+  const show = e => {
+    const r = wrap.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
+    let i = 0, best = Infinity;
+    s.forEach((p, k) => { const d = Math.abs(x(p[0]) - px); if (d < best) { best = d; i = k; } });
+    const [t, v] = s[i], cx = x(t), cy = y(v);
+    $('hrCross').setAttribute('x1', cx); $('hrCross').setAttribute('x2', cx); $('hrCross').setAttribute('visibility', 'visible');
+    $('hrDot').setAttribute('cx', cx); $('hrDot').setAttribute('cy', cy); $('hrDot').setAttribute('visibility', 'visible');
+    const tip = $('hrTip');
+    tip.hidden = false; tip.textContent = `${clock(t - t0)} · ${v} bpm`;
+    tip.style.left = Math.min(Math.max(cx * r.width / W, 48), r.width - 48) + 'px';
+  };
+  const hide = () => { $('hrCross').setAttribute('visibility', 'hidden'); $('hrDot').setAttribute('visibility', 'hidden'); $('hrTip').hidden = true; };
+  wrap.onpointermove = wrap.onpointerdown = show;
+  wrap.onpointerleave = hide;
+  // the same numbers as a table (about one row a minute, at most 40 rows)
+  const every = Math.max(1, Math.ceil(s.length / 40));
+  $('hrTable').innerHTML = '<tr><th>เวลา</th><th>bpm</th></tr>'
+    + s.filter((_, k) => k % every === 0).map(p => `<tr><td>${clock(p[0] - t0)}</td><td>${p[1]}</td></tr>`).join('');
+}
 $('shareBtn').onclick = () => {};                       // UI only for now
 
 // ---- Screen 1 ----
@@ -1093,20 +1329,21 @@ function renderIdle() {
   $('sDist').textContent = w ? km(w.distance) : '0.00';
   $('sTime').textContent = w ? clock(w.duration) : '00:00';
   $('sPace').textContent = w && w.duration ? pace(w.distance / w.duration) : "0'00\"";
-  $('pill').hidden = !gLive;                              // only to jump to a walk the watch is recording
-  $('pillText').textContent = 'Garmin กำลังวิ่งอยู่ · แตะเพื่อดู';
+  // Pill on the map: where you are (OpenStreetMap place name), or a jump to the watch's run in progress
+  $('pill').hidden = !gLive && !placeName;
+  $('pillText').textContent = gLive ? 'Garmin กำลังวิ่งอยู่ · แตะเพื่อดู' : 'GPS ' + placeName;
   $('del').hidden = !w;
   $('fit').hidden = !(w && w.points.length);
   const pts = w ? w.points.map(toLngLat) : [];
-  draw(pts, pts[0], null, pts.length > 1 ? pts[pts.length - 1] : null);
+  draw(pts, pts[0], null, pts.length > 1 ? pts[pts.length - 1] : null, w ? w.distance : null);
   renderStartUI();
 }
 
 // 📱 / ⌚ switch and the ▶ button. In Garmin mode ▶ waits until the watch app is connected with GPS,
 // then starts the walk on the watch (the command rides on the watch's next "I'm here").
 function garminBlocker() {
-  if (API === null || gStatus === 'none' || gStatus === 'offline') return 'เชื่อมต่อเซิร์ฟเวอร์ Garmin ไม่ได้ · แตะแถบด้านบน';
-  if (gStatus === 'nolink') return 'ยังไม่ได้เชื่อมนาฬิกากับบัญชีนี้ · แตะแถบด้านบน';
+  if (API === null || gStatus === 'none' || gStatus === 'offline') return 'เชื่อมต่อเซิร์ฟเวอร์ Garmin ไม่ได้ · แตะ ⚙';
+  if (gStatus === 'nolink') return 'ยังไม่ได้เชื่อมนาฬิกากับบัญชีนี้ · แตะ ⚙';
   if (!watchHere()) return 'เปิดแอป Walk Tracker บนนาฬิกา · รอเชื่อมต่อ…';
   if (gWatch.state === 'failed') return 'นาฬิกามีการเดินที่ยังส่งไม่สำเร็จ · กด RETRY บนนาฬิกา';
   if (gWatch.state === 'sending') return 'นาฬิกากำลังส่งการเดินก่อนหน้า…';
@@ -1129,8 +1366,30 @@ function renderStartUI() {
   }
   $('play').classList.toggle('waiting', waiting);
   $('play').setAttribute('aria-disabled', String(waiting));
-  $('playHint').textContent = hint;
+  $('play').title = hint;                               // no text under ▶; a greyed ▶ explains itself when tapped
+  renderWatchPanel();
+  if (mode === 'idle') requestAnimationFrame(place);     // the card's height changes with the panel
 }
+
+// Garmin mode: the heart-rate box beside ▶ (from the watch's "I'm here" every 4 s, or its live updates)
+function renderWatchPanel() {
+  const box = $('hrBox'), show = srcMode === 'garmin';
+  box.hidden = !show;
+  if (!show) return;
+  const here = watchHere();
+  const hr = gLive && gLive.hr ? gLive.hr : here && gWatch.hr ? gWatch.hr : null;
+  box.classList.toggle('on', !!hr);
+  box.classList.toggle('off', !hr);
+  $('hrVal').textContent = hr || '--';
+  if (hr) box.style.setProperty('--beat', (60 / Math.max(40, Math.min(200, hr))).toFixed(2) + 's');
+  box.setAttribute('aria-label', hr ? `หัวใจ ${hr} ครั้งต่อนาที จากนาฬิกา` : 'ยังไม่มีข้อมูลหัวใจจากนาฬิกา');
+}
+// Tapping it says what's missing (the same reason ▶ is grey), or links the watch
+$('hrBox').onclick = () => {
+  if (gStatus === 'nolink') return askLinkKey();
+  const block = garminBlocker();
+  toast(block || (gWatch && gWatch.hr ? 'อัตราการเต้นหัวใจจากนาฬิกา' : 'นาฬิกายังไม่ส่งค่าหัวใจ · ใส่นาฬิกาให้แนบข้อมือ'));
+};
 function setSrc(m) {
   srcMode = m;
   store.set('srcMode', m);
@@ -1145,10 +1404,35 @@ function fitRoute(animate = true) {
   if (!mapReady || mode !== 'idle' || !current || !current.points.length) return;
   const b = new maplibregl.LngLatBounds();
   for (const p of current.points) b.extend(toLngLat(p));
-  map.fitBounds(b, { padding: { top: 110, left: 50, right: 50, bottom: visibleSheet() + 60 }, maxZoom: 17, duration: animate ? 700 : 0 });
+  map.fitBounds(b, { padding: { top: 80, left: 40, right: 40, bottom: 40 }, maxZoom: 17, duration: animate ? 700 : 0 });
 }
 $('fit').onclick = () => fitRoute();
-$('pill').onclick = () => { if (gLive) setMode('live'); else { expanded = !expanded; place(); } };
+$('pill').onclick = () => { if (gLive) setMode('live'); else if (placePos) map.easeTo({ center: toLngLat(placePos), zoom: 16 }); };
+
+// ---- Where am I: the place name for the pill (OpenStreetMap Nominatim, at most every 30 s) ----
+let placeName = '', placePos = null, placeAt = 0;
+function locateHere() {
+  if (!session || document.hidden || mode !== 'idle') return;
+  if (DEMO) return updatePlace(51.5073, -0.1657);        // demo GPS starts in Hyde Park
+  if (!navigator.geolocation || !window.isSecureContext) return;
+  navigator.geolocation.getCurrentPosition(p => updatePlace(p.coords.latitude, p.coords.longitude), () => {},
+    { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 });
+}
+async function updatePlace(lat, lon) {
+  const first = !placePos;
+  if (placePos && placeName && meters(placePos, [lat, lon]) < 60) return;
+  if (Date.now() - placeAt < 30000) return;
+  placeAt = Date.now();
+  placePos = [lat, lon];
+  if (first && !current && mapReady && mode === 'idle') map.jumpTo({ center: [lon, lat], zoom: 15 });   // no run yet: show where you are
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&zoom=17&accept-language=th`);
+    const d = await r.json(), a = d.address || {};
+    placeName = a.road || a.pedestrian || a.footway || a.neighbourhood || a.quarter || a.suburb || a.village || a.town || a.city || d.name || '';
+  } catch {}
+  if (mode === 'idle') renderIdle();
+}
+setInterval(locateHere, 60000);
 $('play').onclick = async () => {
   if (gLive) return setMode('live');
   if (srcMode === 'phone') return phStart();
@@ -1169,7 +1453,7 @@ let toastTimer;
 function toast(msg) {
   const t = $('toast');
   t.textContent = msg;
-  t.style.bottom = (!$('auth').hidden ? 28 : mode === 'idle' ? visibleSheet() + 16 : 130) + 'px';
+  t.style.bottom = (!$('auth').hidden ? 28 : mode === 'idle' ? (tab === 'map' ? visibleSheet() + 16 : 84) : 130) + 'px';
   t.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
@@ -1215,6 +1499,8 @@ async function select(source, id) {
     } catch { current = null; }
   }
   if (selected !== source + ':' + id) return;            // another walk was tapped meanwhile
+  // the saved Garmin walk carries the full heart-rate history: use it for the summary graph
+  if (mode === 'summary' && summaryRun && summaryRun.id === id && current && current.hr && current.hr.length) summaryRun.hr = current.hr;
   render();
   fitRoute();
 }
@@ -1229,6 +1515,7 @@ async function refresh() {
   const local = store.get('walks', []).map(w => ({ id: w.id, start: w.start, duration: w.duration, distance: w.distance, source: 'phone', local: true }))
     .filter(w => !have.has(keyOf(w)));
   walks = remoteWalks.concat(local).sort((a, b) => b.start - a.start);
+  if (tab === 'home') renderHome();
   const keys = walks.map(keyOf);
   const fresh = knownKeys && walks.find(w => !knownKeys.includes(keyOf(w)));
   knownKeys = keys;
@@ -1358,6 +1645,7 @@ function signOut(msg) {
   if (dotSource === 'garmin') resetDot();
   if (!ph) setMode('idle');
   if ($('settings').open) $('settings').close();
+  tab = 'home'; updateTabs();
   renderList(); renderBar(); render();
   showAuth('login');
   if (msg) toast(msg);
@@ -1371,8 +1659,10 @@ $('logout').onclick = async () => {
   if (token) fetch(base + '/api/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + token } }).catch(() => {});
 };
 function startApp() {
+  setTab('home');
   $('accEmail').textContent = session.email;
   findServer().then(() => { refresh(); pollGarmin(); });
+  locateHere();
 }
 
 // ---- Screen 3 ----
@@ -1414,7 +1704,7 @@ function renderLive() {
   const busy = !isPhone && !!pending;
   $('pauseBtn').disabled = $('stopBtn').disabled = $('resumeBtn').disabled = $('endBtn').disabled = busy;
   $('lvNote').textContent = busy ? 'กำลังส่งคำสั่งไปที่นาฬิกา…'
-    : isPhone ? 'เปิดหน้าจอค้างไว้ระหว่างเดิน' : '';
+    : '';
   $('follow').hidden = follow || !shown;
   drawLive();
 }
@@ -1422,7 +1712,11 @@ function drawLive() {
   const src = activeSource();
   if (mode !== 'live' || !src) return;
   const trail = (src === 'phone' ? ph.points : gLive.trail).map(toLngLat);
-  draw(shown ? trail.concat([shown]) : trail, trail[0] || shown, shown, null);
+  // The line runs on to the moving dot only while the dot is near the route's end. After a GPS jump
+  // (a point the filters refused) the dot shows where GPS says you are, but no straight line is drawn to it.
+  const end = trail[trail.length - 1];
+  const near = shown && end && meters([end[1], end[0]], [shown[1], shown[0]]) < LINK_GAP;
+  draw(near ? trail.concat([shown]) : trail, trail[0] || shown, shown, null, src === 'phone' ? ph.dist : gLive.dist);
   setHeading(shown ? currentHeading() : null);
 }
 setInterval(() => {                                       // smooth timer between GPS / watch updates
@@ -1480,42 +1774,62 @@ function followNow(jump = false) {
 $('follow').onclick = () => { follow = true; followNow(true); render(); };
 map.on('dragstart', () => { if (mode === 'live') { follow = false; render(); } });
 
-// ---- Bottom sheet ----
-const sheet = $('sheet'), peek = $('peek');
-let expanded = false, offset = 0, drag = null;
-const maxOffset = () => sheet.offsetHeight - peek.offsetHeight;
-const visibleSheet = () => sheet.offsetHeight - offset;
-function place(animate = true) {
-  offset = expanded ? 0 : maxOffset();
-  sheet.style.transition = animate ? '' : 'none';
-  sheet.style.transform = `translateY(${offset}px)`;
-  const f = $('fit');
-  f.style.transition = animate ? '' : 'none';
-  f.style.bottom = (visibleSheet() + 14) + 'px';
-  f.style.opacity = expanded ? 0 : 1;
+// ---- Home (main menu) and the bottom bar --------------------------------------------------------
+// tab: 'home' (main menu) | 'map' (map + ▶) | 'club' | 'quests' | 'profile' (coming soon)
+let tab = 'home';
+const TAB_NAMES = { club: 'Club', quests: 'Quests', profile: 'Profile' };
+function setTab(t) {
+  tab = t;
+  updateTabs();
+  if (t === 'map') requestAnimationFrame(() => { place(); map.resize(); fitRoute(false); });
+  if (t === 'home') renderHome();
 }
-peek.addEventListener('pointerdown', e => {
-  if (e.target.closest('button')) return;              // ▶ and the 📱/⌚ switch get their own taps
-  drag = { y: e.clientY, start: offset, moved: false };
-  sheet.style.transition = 'none';
-  peek.setPointerCapture(e.pointerId);
-});
-peek.addEventListener('pointermove', e => {
-  if (!drag) return;
-  const dy = e.clientY - drag.y;
-  if (Math.abs(dy) > 6) drag.moved = true;
-  offset = Math.min(maxOffset(), Math.max(0, drag.start + dy));
-  sheet.style.transform = `translateY(${offset}px)`;
-});
-peek.addEventListener('pointerup', e => {
-  if (!drag) return;
-  const dy = e.clientY - drag.y;
-  expanded = drag.moved ? (dy < 0 ? true : dy > 0 ? false : expanded) : !expanded;
-  drag = null;
-  place();
-});
-peek.addEventListener('pointercancel', () => { drag = null; place(); });
-window.addEventListener('resize', () => { place(false); map.resize(); });
+function updateTabs() {
+  const idle = mode === 'idle' && !!session;
+  $('homeView').hidden = !(idle && tab === 'home');
+  $('tabView').hidden = !(idle && TAB_NAMES[tab]);
+  $('nav').hidden = !idle;
+  if (TAB_NAMES[tab]) $('tabTitle').textContent = TAB_NAMES[tab];
+  for (const b of $('nav').querySelectorAll('button')) {
+    if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  }
+}
+$('nav').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) setTab(b.dataset.tab); });
+$('mapBack').onclick = () => setTab('home');
+$('hmGo').onclick = () => setTab('map');
+$('hmBell').onclick = () => toast('ยังไม่มีการแจ้งเตือน');
+
+// total distance and the last 7 days (today = the dark bar), from the account's walks
+function renderHome() {
+  const total = walks.reduce((a, w) => a + (w.distance || 0), 0);
+  $('hmTotal').textContent = (total / 1000).toFixed(1) + ' km';
+  const day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(day0); d.setDate(d.getDate() - i);
+    const from = d.getTime() / 1000, to = from + 86400;
+    const m = walks.filter(w => w.start >= from && w.start < to).reduce((a, w) => a + (w.distance || 0), 0);
+    days.push({ d, m, today: i === 0 });
+  }
+  $('hmToday').textContent = (days[6].m / 1000).toFixed(1) + ' km';
+  const max = Math.max(...days.map(x => x.m), 1);
+  const names = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+  const best = days.reduce((m, x) => x.m > m ? x.m : m, 0);
+  $('hmBars').innerHTML = days.map(x => `<div class="hm-bar${x.today ? ' today' : x.m && x.m === best ? ' best' : ''}" title="${(x.m / 1000).toFixed(2)} km">`
+    + `<i style="height:${Math.max(8, Math.round(x.m / max * 80))}px"></i><small>${names[x.d.getDay()]}</small></div>`).join('');
+}
+
+// ---- Home layout: the map card ends 12 px above the stats card (whose height changes with the watch panel) ----
+let expanded = false;
+const visibleSheet = () => Math.max(0, innerHeight - $('sheet').getBoundingClientRect().top);
+function place() {
+  if (mode !== 'idle') return;
+  const mb = Math.round(visibleSheet() + 12) + 'px';
+  if (document.documentElement.style.getPropertyValue('--map-bottom') === mb) return;
+  document.documentElement.style.setProperty('--map-bottom', mb);
+  map.resize();
+}
+window.addEventListener('resize', () => { place(); map.resize(); });
 
 // ---- Start ---------------------------------------------------------------------------------------
 place(false);
@@ -1523,6 +1837,9 @@ renderBar();
 if (ph) { watchGeo(); if (ph.state === 'rec') keepAwake(); setMode('live'); }   // resume a walk after reload
 render();
 booted = true;                                            // from here on, screen changes animate
+// A sign-in from the days when the local PC server came first: it can't see the watch (which uses the
+// cloud), so sign in again, now to the cloud.
+if (session && session.base !== (FORCED_SERVER || CLOUD_SERVER)) { session = null; store.del('session'); }
 if (session) startApp(); else showAuth('welcome');        // signed in before: straight into the app, even offline
 setInterval(pollGarmin, 1000);
 setInterval(() => {

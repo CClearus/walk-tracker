@@ -1,9 +1,11 @@
 import Toybox.Activity;
+import Toybox.ActivityMonitor;
 import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.Position;
+import Toybox.Sensor;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Timer;
@@ -69,6 +71,12 @@ class Session {
     var totalChunks as Number = 0;
     var errorCode as Number = 0;
     var netCode as Number = 0;                   // last reply code from the server (-104 = no phone)
+    var hrNow as Number? = null;                 // heart rate now (bpm)
+    var hrBars as Array<Number> = [] as Array<Number>;   // average bpm of the last 8 x 15 s, oldest first
+    private const HR_BUCKET = 15;                // s per bar
+    private const HR_BARS = 8;
+    private var _hrSum as Number = 0;
+    private var _hrN as Number = 0;
 
     private var _accumMs as Number = 0;          // walking time before the current (unpaused) segment
     private var _segStart as Number = 0;         // getTimer() when the current segment started
@@ -83,8 +91,60 @@ class Session {
     private var _heading as Float? = null;       // radians, direction of travel from GPS
     private var _ticks as Number = 0;
     private var _netBusy as Boolean = false;
+    (:debug) private var _sim as Object? = null; // simulator builds: the made-up run (SimRun)
 
     function initialize() {
+        simInit();
+    }
+
+    // ---- Simulator run (debug builds only; release builds get the empty versions below) ----
+    (:debug)
+    private function simInit() as Void {
+        _sim = new SimRun();
+        gpsQuality = Position.QUALITY_GOOD;
+    }
+    (:debug)
+    private function simActive() as Boolean {
+        return _sim != null;
+    }
+    // One second of the made-up run: position, speed, heading go through the same path as real GPS.
+    (:debug)
+    private function simTick() as Void {
+        var sim = _sim as SimRun;
+        sim.tick(state == STATE_RECORDING);
+        gpsQuality = Position.QUALITY_GOOD;
+        if (state == STATE_RECORDING) {
+            _pos = sim.location();
+            _speed = sim.speed;
+            _heading = sim.heading;
+            track.addPoint(sim.lat, sim.lon, System.getTimer());
+        }
+    }
+    (:debug)
+    private function simHeartRate() as Number? {
+        return (_sim as SimRun).hr;
+    }
+    (:debug)
+    private function simSteps() as Number? {
+        return (_sim as SimRun).steps;
+    }
+    (:release)
+    private function simInit() as Void {
+    }
+    (:release)
+    private function simActive() as Boolean {
+        return false;
+    }
+    (:release)
+    private function simTick() as Void {
+    }
+    (:release)
+    private function simHeartRate() as Number? {
+        return null;
+    }
+    (:release)
+    private function simSteps() as Number? {
+        return null;
     }
 
     // ---- App open / close ------------------------------------------------------
@@ -92,6 +152,7 @@ class Session {
     // Called when the app opens: GPS on, and one 1-second timer for the clock and the website link.
     function open() as Void {
         enableGps();
+        Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);   // live heart rate for the website, before and during a walk
         var t = new Timer.Timer();
         t.start(method(:onTick), 1000, true);
         _timer = t;
@@ -105,6 +166,29 @@ class Session {
             _timer = null;
         }
         Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
+        Sensor.setEnabledSensors([]);
+    }
+
+    // Today's steps, as counted by the watch itself.
+    function steps() as Number? {
+        if (simActive()) {
+            return simSteps();
+        }
+        var info = ActivityMonitor.getInfo();
+        return info != null ? info.steps : null;
+    }
+
+    // Wrist heart rate (bpm) or null: the sensor reading, else the activity's value.
+    private function readHeartRate() as Number? {
+        if (simActive()) {
+            return simHeartRate();
+        }
+        var s = Sensor.getInfo();
+        if (s has :heartRate && s.heartRate != null) {
+            return s.heartRate;
+        }
+        var info = Activity.getActivityInfo();
+        return info != null ? info.currentHeartRate : null;
     }
 
     // ---- GPS -------------------------------------------------------------
@@ -133,6 +217,9 @@ class Session {
     }
 
     function onPosition(info as Position.Info) as Void {
+        if (simActive()) {
+            return;                              // the simulator run supplies the position
+        }
         gpsQuality = info.accuracy;
         // Accept POOR fixes too (the simulator's GPX playback and weak real signals report POOR);
         // Track filters jitter (min 8 m step) and glitches (max speed).
@@ -223,6 +310,24 @@ class Session {
     }
 
     function onTick() as Void {
+        if (simActive()) {
+            simTick();
+        }
+        // heart rate for the watch screen: the value now and one bar per 15 s
+        var hr = readHeartRate();
+        hrNow = hr;
+        if (hr != null && hr > 0) {
+            _hrSum += hr;
+            _hrN++;
+        }
+        if (_ticks % HR_BUCKET == HR_BUCKET - 1 && _hrN > 0) {
+            hrBars.add(_hrSum / _hrN);
+            if (hrBars.size() > HR_BARS) {
+                hrBars = hrBars.slice(1, null);
+            }
+            _hrSum = 0;
+            _hrN = 0;
+        }
         updateElapsed();
         _ticks++;
         if (state == STATE_RECORDING || state == STATE_PAUSED) {
@@ -285,6 +390,10 @@ class Session {
             "state" => state,
             "bat" => System.getSystemStats().battery.toNumber()
         } as Dictionary<Object, Object>;
+        var hr = readHeartRate();
+        if (hr != null) {
+            params["hr"] = hr;
+        }
         _netBusy = true;
         Communications.makeWebRequest(serverUrl() + "/api/hello", params, jsonPostOptions(), method(:onNetResponse));
     }
@@ -317,12 +426,9 @@ class Session {
         if (hdg != null) {
             params["hdg"] = ((hdg * 57.29578f).toNumber() + 360) % 360;   // degrees from north
         }
-        var info = Activity.getActivityInfo();
-        if (info != null) {
-            var hr = info.currentHeartRate;
-            if (hr != null) {
-                params["hr"] = hr;
-            }
+        var hr = readHeartRate();
+        if (hr != null) {
+            params["hr"] = hr;
         }
         _netBusy = true;
         Communications.makeWebRequest(serverUrl() + "/api/live", params, jsonPostOptions(), method(:onNetResponse));

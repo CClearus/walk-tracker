@@ -281,6 +281,13 @@ export class Relay extends DurableObject {
       hdg: b.hdg ?? null,
       hr: b.hr ?? null,
     });
+    // heart-rate samples [elapsed s, bpm] for the summary graph (halved when long, like the trail)
+    if (b.hr != null && int(b.hr) > 0) {
+      s.hrs = s.hrs || [];
+      const lastH = s.hrs[s.hrs.length - 1];
+      if (!lastH || lastH[0] !== t) s.hrs.push([t, int(b.hr)]);
+      if (s.hrs.length > 2000) s.hrs = s.hrs.filter((_, i) => i % 2 === 0);
+    }
     let cmd = s.cmd || null;
     delete s.cmd;
     if ((cmd === "pause" && paused) || (cmd === "resume" && !paused)) cmd = null;
@@ -289,19 +296,19 @@ export class Relay extends DurableObject {
   }
 
   seen(b, state) {
-    this.watch = { seen: Date.now(), gps: int(b.gps), bat: b.bat == null ? null : int(b.bat), state };
+    this.watch = { seen: Date.now(), gps: int(b.gps), bat: b.bat == null ? null : int(b.bat), hr: b.hr == null ? null : int(b.hr), state };
   }
 
   liveView() {
     const w = this.watch;
     const presence = {
       linked: true,
-      watch: w ? { age: Math.round((Date.now() - w.seen) / 100) / 10, gps: w.gps, bat: w.bat, state: w.state } : null,
+      watch: w ? { age: Math.round((Date.now() - w.seen) / 100) / 10, gps: w.gps, bat: w.bat, hr: w.hr, state: w.state } : null,
       pendingStart: !!this.startAt && Date.now() - this.startAt < 30000,
     };
     const s = this.live;
     if (!s) return presence;
-    const { hist, cmd, ...out } = s;
+    const { hist, cmd, hrs, ...out } = s;                    // heart-rate history goes with the saved walk, not every poll
     out.pendingCmd = cmd || null;
     out.age = Math.round((Date.now() - s.updated) / 100) / 10; // s since the watch last reported
     return { ...out, ...presence };
@@ -335,6 +342,7 @@ export class Relay extends DurableObject {
       const points = [];
       for (let i = 0; i + 1 < flat.length; i += 2) points.push([flat[i] / 1e5, flat[i + 1] / 1e5]);
       const walk = { id, source: "garmin", start: int(b.start), duration: int(b.dur), distance: int(b.dist), points, received: Math.floor(Date.now() / 1000) };
+      if (this.live && this.live.id === id && this.live.hrs && this.live.hrs.length) walk.hr = this.live.hrs;
       // Into the watch owner's account; before any account links the watch, kept aside (moved at link).
       await this.ctx.storage.put(this.owner ? `u:${this.owner}:garmin:${id}` : "walk:" + id, walk);
       this.pending.delete(id);

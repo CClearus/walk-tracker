@@ -148,7 +148,7 @@ def user_dir(uid: str) -> str:
 # ---- watch ---------------------------------------------------------------------------------------
 def watch_seen(body: dict, state: str) -> None:
     live["watch"] = {"seen": time.time(), "gps": int(body.get("gps") or 0),
-                     "bat": body.get("bat"), "state": state}
+                     "bat": body.get("bat"), "hr": body.get("hr"), "state": state}
 
 
 def hello(body: dict):
@@ -194,6 +194,13 @@ def update_live(body: dict):
             updated=time.time(),
             active=True,
         )
+        hr = body.get("hr")
+        if hr:  # heart-rate samples [elapsed s, bpm] for the summary graph
+            hrs = s.setdefault("hrs", [])
+            if not hrs or hrs[-1][0] != t:
+                hrs.append([t, int(hr)])
+            if len(hrs) > 2000:
+                s["hrs"] = hrs[::2]
         cmd = s.pop("cmd", None)
         # Drop a command the watch has already carried out (e.g. "pause" when it is paused).
         if (cmd == "pause" and paused) or (cmd == "resume" and not paused):
@@ -221,13 +228,13 @@ def get_live() -> dict:
         presence = {
             "linked": True,
             "watch": None if w is None else {"age": round(time.time() - w["seen"], 1), "gps": w["gps"],
-                                             "bat": w["bat"], "state": w["state"]},
+                                             "bat": w["bat"], "hr": w.get("hr"), "state": w["state"]},
             "pendingStart": bool(live["start_at"]) and time.time() - live["start_at"] < 30,
         }
         s = live["session"]
         if s is None:
             return presence
-        out = {k: v for k, v in s.items() if k not in ("hist", "cmd")}
+        out = {k: v for k, v in s.items() if k not in ("hist", "cmd", "hrs")}
         out["pendingCmd"] = s.get("cmd")
         out["age"] = round(time.time() - s["updated"], 1)  # seconds since the watch last reported
         out.update(presence)
@@ -265,6 +272,10 @@ def save_garmin_walk(body: dict, chunks: dict) -> dict:
         "points": points,
         "received": int(time.time()),
     }
+    with live_lock:
+        s = live["session"]
+        if s is not None and s["id"] == walk["id"] and s.get("hrs"):
+            walk["hr"] = s["hrs"]
     uid = owner()  # no linked account yet: kept as walks/<id>.json and moved at link
     write_walk(walk_path(uid, "garmin", walk["id"]) if uid else os.path.join(WALKS_DIR, f"{walk['id']}.json"), walk)
     end_live(walk["id"])

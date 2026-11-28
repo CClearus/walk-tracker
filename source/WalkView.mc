@@ -73,16 +73,31 @@ class WalkView extends WatchUi.View {
 
         // Stopwatch
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 32 / 100, Graphics.FONT_NUMBER_MEDIUM, formatTime(_s.elapsedMs / 1000), c);
+        dc.drawText(cx, h * 28 / 100, Graphics.FONT_NUMBER_MEDIUM, formatTime(_s.elapsedMs / 1000), c);
 
         // Distance
         var km = _s.track.distance / 1000.0;
         dc.setColor(0x8FD19E, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 50 / 100, Graphics.FONT_LARGE, km.format("%.2f") + " km", c);
+        dc.drawText(cx, h * 42 / 100, Graphics.FONT_MEDIUM, km.format("%.2f") + " km", c);
 
-        // Status line
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 63 / 100, Graphics.FONT_XTINY, statusText(), c);
+        // Heart rate and today's steps, icon + number, like the watch's own screens
+        var ry = h * 52 / 100;
+        drawHeart(dc, cx - 84, ry);
+        var hr = _s.hrNow;
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx - 70, ry, Graphics.FONT_SMALL, hr != null ? hr.toString() : "--", lj);
+        drawSteps(dc, cx + 10, ry);
+        var steps = _s.steps();
+        dc.drawText(cx + 26, ry, Graphics.FONT_SMALL, steps != null ? steps.toString() : "--", lj);
+
+        // A problem to explain takes the line; otherwise the heart-rate bars (last 2 minutes)
+        var problem = statusText();
+        if (problem != null) {
+            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, h * 63 / 100, Graphics.FONT_XTINY, problem, c);
+        } else {
+            drawHrBars(dc, cx, h * 57 / 100, h * 69 / 100);
+        }
 
         // Buttons (colours match the website: green go, peach stop)
         var st = _s.state;
@@ -128,10 +143,57 @@ class WalkView extends WatchUi.View {
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    private function statusText() as String {
+    // Heart: two circles and a point
+    private function drawHeart(dc as Dc, x as Number, y as Number) as Void {
+        dc.setColor(0xE5484D, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(x - 4, y - 2, 5);
+        dc.fillCircle(x + 4, y - 2, 5);
+        dc.fillPolygon([[x - 9, y], [x + 9, y], [x, y + 9]]);
+    }
+
+    // Steps: two footprints
+    private function drawSteps(dc as Dc, x as Number, y as Number) as Void {
+        dc.setColor(0x8FD19E, Graphics.COLOR_TRANSPARENT);
+        dc.fillEllipse(x - 4, y + 1, 3, 6);
+        dc.fillEllipse(x + 4, y - 3, 3, 6);
+    }
+
+    // Heart-rate bars: rounded, olive, the newest one bright lime (same look as the website)
+    private function drawHrBars(dc as Dc, cx as Number, top as Number, bottom as Number) as Void {
+        var bars = _s.hrBars;
+        var n = 8;
+        var bw = 14;
+        var gap = 8;
+        var x0 = cx - (n * bw + (n - 1) * gap) / 2;
+        var lo = 999;
+        var hi = 0;
+        for (var i = 0; i < bars.size(); i++) {
+            if (bars[i] < lo) { lo = bars[i]; }
+            if (bars[i] > hi) { hi = bars[i]; }
+        }
+        lo -= 12;
+        var span = hi - lo > 0 ? hi - lo : 1;
+        var room = bottom - top;
+        var empty = n - bars.size();
+        for (var i = 0; i < n; i++) {
+            var x = x0 + i * (bw + gap);
+            if (i < empty) {
+                dc.setColor(0x26331C, Graphics.COLOR_TRANSPARENT);   // no data yet
+                dc.fillRoundedRectangle(x, bottom - bw, bw, bw, bw / 2);
+                continue;
+            }
+            var v = bars[i - empty];
+            var bh = bw + (v - lo) * (room - bw) / span;
+            dc.setColor(i == n - 1 ? 0xC6F55A : 0x6E8F3A, Graphics.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(x, bottom - bh, bw, bh, bw / 2);
+        }
+    }
+
+    // A line explaining what is going on, or null when all is well (the bars show instead)
+    private function statusText() as String? {
         var st = _s.state;
         if (st == STATE_RECORDING) {
-            return _s.gpsReady() ? _s.track.count + " points" : "Waiting for GPS...";
+            return _s.gpsReady() ? null : "Waiting for GPS...";
         } else if (st == STATE_PAUSED) {
             return "Paused";
         } else if (st == STATE_SENDING) {
@@ -147,7 +209,7 @@ class WalkView extends WatchUi.View {
         if (!_s.online()) {
             return netProblem(_s.netCode);
         }
-        return "Press START to walk";
+        return null;
     }
 
     // Short explanation of a web request result code.

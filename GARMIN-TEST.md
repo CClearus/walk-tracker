@@ -45,14 +45,20 @@ watch to your RUNO account.
 
 ### A2. Run it
 
-1. Double-click **`run.bat`**. It builds the watch app, opens the **simulator** with the Walk Tracker
-   app, and starts the local server (you can ignore that).
+1. Double-click **`run.bat`**. It builds the watch app and opens Garmin's **simulator** (a Venu 4 41mm
+   on your screen) with Walk Tracker running. The simulated watch uses the same cloud server as the real
+   one, so the website sees it the same way. Click the watch's buttons with the mouse, or click the
+   screen to "tap".
+   - **Heart rate / sensors:** in the simulator menu **Simulation → Activity Data** (or **Sensors**),
+     set a heart rate; the website's watch panel shows it.
    - Stuck on a blue triangle? The app didn't load. Close the simulator and run `run.bat` again.
    - The simulator remembers old settings. After changing `properties.xml`, delete
      `%LOCALAPPDATA%\Temp\com.garmin.connectiq\GARMIN\APPS\SETTINGS\*`.
-2. Give the fake watch a route. In the simulator, choose **Simulation → Activity Data / Data Source →
-   FIT/GPX Playable File → Load File**, pick **`pc\sample-walk.gpx`**, then press **▶** (bottom-left
-   of the simulator window).
+2. Nothing to load: in the simulator the app **makes up its own run**. GPS is green right away, the heart
+   rate sits around 70 at rest, and after START it runs laps of an oval around Lumphini Park, Bangkok, at
+   about 5'20"–6'20" per km with the heart rate climbing to ~150; pausing slows it down again.
+   This only exists in simulator builds (`run.bat`); the real-watch files from `build-watch.bat` don't
+   contain it. (`source/SimRun.mc`)
 3. On your phone or PC, open **https://cclearus.github.io/walk-tracker/** and **sign in**.
 4. Once only: open your **private link** (`…/walk-tracker/?key=…`) while signed in. You should see
    "เชื่อมนาฬิกา Garmin กับบัญชีนี้แล้ว".
