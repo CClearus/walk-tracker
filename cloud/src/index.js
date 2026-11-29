@@ -532,8 +532,12 @@ export class Relay extends DurableObject {
   async clubJoin(uid, b) {
     const club = CLUBS.find(c => c.id === String(b.id || ""));
     if (!club) return json({ error: "no such club" }, 400);
-    const prof = await this.ctx.storage.get("prof:" + uid);
-    if (!prof || !prof.name) return json({ error: "profile" }, 409);                 // the chat shows a name, so a runner needs one
+    let prof = await this.ctx.storage.get("prof:" + uid);
+    if (!prof || !prof.name) {                                                       // the chat shows a name: use the nickname sent along, else make one up. Joining never waits on a profile form.
+      const nick = String(b.name || "").replace(/\s+/g, " ").trim().slice(0, 24);
+      prof = { country: "", district: "", club: "", ...(prof || {}), name: nick || "Runner " + (1000 + (parseInt(String(uid).slice(0, 4), 16) % 9000)) };
+      await this.ctx.storage.put("prof:" + uid, prof);
+    }
     const old = await this.ctx.storage.get("club:" + uid);
     if (old && old !== club.id) await this.ctx.storage.delete(`member:${old}:${uid}`);
     await this.ctx.storage.put("club:" + uid, club.id);

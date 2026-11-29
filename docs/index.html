@@ -320,7 +320,7 @@
   #summary.enter > :nth-child(5) { animation-delay: .18s; }
 
   /* ===== Home (main menu, user's "Home" mockup) ===== */
-  #homeView, #tabView, #questView, #clubView { position: fixed; inset: 0; z-index: 12; overflow-y: auto; background: var(--pale); color: var(--ink);
+  #homeView, #tabView, #questView, #clubView, #profileView { position: fixed; inset: 0; z-index: 12; overflow-y: auto; background: var(--pale); color: var(--ink);
     padding: calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + var(--nav-h) + 18px); }
   .hm { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
   .hm-bell { width: 42px; height: 42px; display: grid; place-items: center; color: var(--green-deep); border-radius: 12px; }
@@ -403,7 +403,7 @@
   #tabView p { margin: 0; color: var(--muted); }
 
   #nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 13; height: calc(env(safe-area-inset-bottom) + var(--nav-h));
-    padding-bottom: env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(4, 1fr); background: #fff;
+    padding-bottom: env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(5, 1fr); background: #fff;
     border-radius: 18px 18px 0 0; box-shadow: 0 -1px 0 rgba(29, 51, 38, .06), 0 -6px 16px rgba(29, 51, 38, .06); }
   #nav[hidden] { display: none; }
   #nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #8b998e;
@@ -494,6 +494,73 @@
   @media (prefers-reduced-motion: reduce) { .rk-bar i { transition: none; } }
 
   /* ===== First-run quiz ===== */
+  /* ===== avatar: picture + frame ===== */
+  .avf { --s: 120px; position: relative; flex: none; display: block; width: var(--s); height: var(--s); padding: calc(var(--s) * .06); box-sizing: border-box; border-radius: 50%;
+    background: var(--ring, #fff); box-shadow: 0 2px 8px rgba(29, 51, 38, .22); }
+  .avf img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #f7f2e2; border: calc(var(--s) * .03) solid #fff; box-sizing: border-box; }
+  .avf.f-none { --ring: #fff; padding: calc(var(--s) * .03); }
+  .avf.f-lime { --ring: linear-gradient(140deg, #d3ff6b, #6fbf2e); box-shadow: 0 0 0 2px rgba(255, 255, 255, .8), 0 4px 16px rgba(111, 191, 46, .5); }
+  .avf.f-track { --ring: repeating-conic-gradient(#b8f04e 0 10deg, #1f5039 10deg 20deg); }
+  .avf.f-paw { --ring: repeating-conic-gradient(#e6a15f 0 14deg, #fbe5cf 14deg 28deg); }
+  .avf.f-sun { --ring: conic-gradient(from 210deg, #ffb347, #ff6f91, #7a5cff, #ff6f91, #ffb347); }
+  .avf.f-leaf { --ring: linear-gradient(140deg, #8fdc6e, #1c6b43); }
+  .avf.f-leaf::after { content: ""; position: absolute; right: -2%; bottom: 2%; width: 28%; height: 28%; border-radius: 50%; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20C4 10 10 4 20 4c0 10-6 16-16 16z' fill='%232f8f4e'/%3E%3Cpath d='M6 18 14 10' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / 62% no-repeat; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+  .avf.f-rank0 { --ring: conic-gradient(from 160deg, #f3d2ac, #c98a54, #7d4f2a, #c98a54, #f3d2ac); }
+  .avf.f-rank1 { --ring: conic-gradient(from 160deg, #f2f4f3, #b9c0bd, #6f7975, #b9c0bd, #f2f4f3); }
+  .avf.f-rank2 { --ring: conic-gradient(from 160deg, #fff1a8, #e8b923, #94690a, #e8b923, #fff1a8); }
+  .avf.f-rank3 { --ring: conic-gradient(from 160deg, #eafafa, #8fd0d4, #3f8a90, #8fd0d4, #eafafa); }
+  .avf.f-rank4 { --ring: conic-gradient(from 160deg, #e3f5ff, #62bdfb, #2b6fc4, #62bdfb, #e3f5ff); }
+  .avf.f-rank5 { --ring: conic-gradient(from 160deg, #f6dcff, #b46be8, #6226ad, #b46be8, #f6dcff); }
+  /* full-body mascot with its outfit (pre-drawn: 64 combinations on 4 sheets of 4x4) */
+  .rig { position: relative; width: 100%; height: 100%; }
+  .rig-body { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .rig-art { position: absolute; left: 0; top: 50%; width: 100%; aspect-ratio: 1; transform: translateY(-50%); background-size: 400% 400%; background-repeat: no-repeat; }
+  /* profile page */
+  #profileView, #avatarView { scrollbar-width: none; } #profileView::-webkit-scrollbar, #avatarView::-webkit-scrollbar { display: none; }
+  .pv-hero { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 22px 16px 16px; border-radius: var(--card-r); background: #fff; text-align: center;
+    box-shadow: 0 1px 2px rgba(29, 51, 38, .1), 0 8px 20px rgba(29, 51, 38, .08); }
+  .pv-av { position: relative; margin-bottom: 6px; }
+  .pv-lv { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); padding: 3px 12px 2px; border-radius: 999px; background: var(--green-deep); color: #d3ff6b; border: 2px solid #fff;
+    font: 700 15px/1.2 "Barlow Condensed", "Chakra Petch", sans-serif; letter-spacing: .3px; white-space: nowrap; }
+  .pv-hero h2 { margin: 12px 0 0; font-size: 24px; font-style: italic; line-height: 1.2; }
+  .pv-sub { margin: 0; font-size: 13px; color: var(--muted); }
+  .pv-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin-top: 14px; padding-top: 14px; border-top: 1px solid #eef2e6; }
+  .pv-stats b { display: block; font: 700 28px/1.05 "Barlow Condensed", "Chakra Petch", sans-serif; }
+  .pv-stats span { font-size: 11.5px; color: var(--muted); }
+  .pv-acts { display: grid; gap: 10px; width: 100%; margin-top: 16px; }
+  .pv-rank { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--card-r); background: #fff; box-shadow: 0 1px 2px rgba(29, 51, 38, .1), 0 6px 16px rgba(29, 51, 38, .07); }
+  .pv-rank svg { width: 40px; height: 46px; flex: none; }
+  .pv-rank b { display: block; font-size: 16px; } .pv-rank span { font-size: 12.5px; color: var(--muted); }
+  /* avatar studio */
+  #avatarView { position: fixed; inset: 0; z-index: 15; overflow-y: auto; background: var(--pale); color: var(--ink);
+    padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+  #avatarView[hidden] { display: none; }
+  .av-xp { margin-left: auto; padding: 5px 12px; border-radius: 999px; background: #e2efc9; font: 700 15px/1.2 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--green-deep); }
+  .av-prev { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 16px; border-radius: var(--card-r); background: #fff; box-shadow: 0 1px 2px rgba(29, 51, 38, .1), 0 8px 20px rgba(29, 51, 38, .08); }
+  .av-rig { width: 150px; height: 164px; flex: none; }
+  .av-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .av-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 118px; padding: 10px 4px; border-radius: 14px; background: #fff; border: 2px solid transparent; text-align: center;
+    box-shadow: 0 1px 2px rgba(29, 51, 38, .1); transition: border-color .15s, transform .1s; }
+  .av-card:active { transform: scale(.97); }
+  .av-card.sel { border-color: var(--green-deep); }
+  .av-card.on { background: #f5fbe9; }
+  .av-card > img { width: 64px; height: 64px; object-fit: contain; }
+  .av-card strong { font-size: 12.5px; line-height: 1.2; } .av-card small { font-size: 11px; color: var(--muted); }
+  .av-card.on small { color: #4f8a1e; font-weight: 600; }
+  .av-clear { padding: 10px; font-size: 13.5px; font-weight: 600; color: #b5472f; text-align: center; }
+  .av-card:focus-visible, .av-clear:focus-visible, #pvGear:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .btn-join[disabled] { opacity: .5; pointer-events: none; }
+  /* location ask */
+  #locAsk { position: fixed; inset: 0; z-index: 29; overflow-y: auto; background: var(--pale); color: var(--ink); display: grid; place-items: center;
+    padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px); }
+  #locAsk[hidden] { display: none; }
+  .la { max-width: 360px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .la img { width: 150px; height: auto; }
+  .la h1 { margin: 6px 0 0; font-size: 24px; font-style: italic; }
+  .la p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
+  .la .btn-join { margin-top: 4px; }
+  .la-skip { padding: 10px 14px; font-size: 14px; font-weight: 600; color: var(--green-deep); }
+  .la-skip:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 8px; }
   #onboard { position: fixed; inset: 0; z-index: 28; overflow-y: auto; color: var(--ink); background: var(--pale); }
   .ob { min-height: 100%; max-width: 400px; margin: 0 auto; display: flex; flex-direction: column;
     padding: calc(env(safe-area-inset-top) + 12px) 22px calc(env(safe-area-inset-bottom) + 20px); }
@@ -814,15 +881,17 @@
 
   /* ===== Club ===== */
   .crest { display: inline-grid; place-items: center; flex: none; border-radius: 30%; background: var(--c, #2f8f4e); color: #fff; font: 700 15px/1 "Barlow Condensed", "Chakra Petch", sans-serif; letter-spacing: .5px; }
-  .cl-hero { padding: 16px 16px 14px; border-radius: 24px; background: var(--c); color: #fff; box-shadow: 0 1px 2px rgba(29, 51, 38, .12), 0 8px 20px rgba(29, 51, 38, .12); }
+  /* the club's own photo behind the card (a dark wash keeps the white text readable); the club colour shows if there is none */
+  .cl-hero { padding: 16px 16px 14px; border-radius: 24px; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .35);
+    background: linear-gradient(180deg, rgba(8, 24, 16, .42) 0%, rgba(8, 24, 16, .78) 100%), var(--img, none) center / cover no-repeat, var(--c); box-shadow: 0 1px 2px rgba(29, 51, 38, .12), 0 8px 20px rgba(29, 51, 38, .12); }
   .cl-hd { display: flex; align-items: center; gap: 12px; }
   .cl-hero .crest { background: #fff; color: var(--c); }
   .cl-hd > div { flex: 1; min-width: 0; }
   .cl-hd b { display: block; font-size: 21px; line-height: 1.2; }
   .cl-hd span { font-size: 12.5px; opacity: .86; }
-  .cl-sw { flex: none; padding: 7px 13px; border-radius: 999px; background: rgba(255, 255, 255, .2); color: #fff; font-size: 13px; font-weight: 700; }
+  .cl-sw { flex: none; padding: 7px 13px; border-radius: 999px; background: rgba(255, 255, 255, .22); text-shadow: none; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; font-size: 13px; font-weight: 700; }
   .cl-stats { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 10px; margin-top: 16px; }
-  .cl-stats span { display: block; font-size: 12px; opacity: .8; }
+  .cl-stats span { display: block; font-size: 12px; opacity: .92; }
   .cl-stats b { font: 700 34px/1.02 "Barlow Condensed", "Chakra Petch", sans-serif; }
   .cl-stats small { font: 600 13px/1 "Chakra Petch", sans-serif; opacity: .85; }
   .cl-gap { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .25); font-size: 13px; }
@@ -1156,6 +1225,24 @@
   </div>
 </section>
 
+<!-- Profile: your framed avatar, stats, and the way into the avatar studio -->
+<section id="profileView" hidden aria-label="Profile">
+  <div class="qv">
+    <header class="tb"><div class="tb-row"><h1>Profile</h1><button class="cl-trophy" id="pvGear" aria-label="Settings"></button></div></header>
+    <div id="pvBody"></div>
+  </div>
+</section>
+<section id="avatarView" hidden aria-label="Avatar studio">
+  <div class="cp">
+    <header class="cp-head"><button class="cp-back" id="avBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Avatar studio</h1><span class="av-xp num" id="avXp"></span></header>
+    <div class="av-prev" id="avPrev"></div>
+    <div class="cl-seg" id="avTabs" role="tablist" aria-label="Avatar parts"></div>
+    <div class="av-grid" id="avGrid"></div>
+    <button class="btn-join" id="avAct" type="button"></button>
+    <button class="av-clear" id="avClear" type="button" hidden>Take off everything</button>
+  </div>
+</section>
+
 <!-- Quests: this week's training calendar -->
 <section id="questView" hidden aria-label="Quests">
   <div class="qv">
@@ -1238,6 +1325,18 @@
   </div>
 </section>
 
+<!-- Right after sign-up: why RUNO asks for the location -->
+<section id="locAsk" hidden aria-label="Location">
+  <div class="la">
+    <img src="img/panda-think.webp" width="150" height="173" alt="">
+    <h1>เปิดตำแหน่งของคุณ</h1>
+    <p>RUNO ใช้ตำแหน่งหาคลับวิ่งใกล้คุณ และจดเขตที่คุณอยู่ไว้ในบัญชี เพื่อให้เข้าคลับได้ทันที ไม่แชร์ตำแหน่งแบบเรียลไทม์กับใคร</p>
+    <button class="btn-join open" id="laAllow" type="button">อนุญาตตำแหน่ง</button>
+    <button class="la-skip" id="laSkip" type="button">ไว้ทีหลัง</button>
+    <p class="au-err" id="laErr" role="alert"></p>
+  </div>
+</section>
+
 <dialog id="planDlg" aria-labelledby="plTitle">
   <form id="plForm" method="dialog" novalidate>
     <div class="st-head">
@@ -1284,6 +1383,7 @@
 </dialog>
 
 <nav id="nav" hidden aria-label="เมนูหลัก">
+  <button data-tab="home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2.5 11.2a1 1 0 0 0 .66 1.75H5V20a1 1 0 0 0 1 1h4v-5.5h4V21h4a1 1 0 0 0 1-1v-7.05h1.84a1 1 0 0 0 .66-1.75z"/></svg>Home</button>
   <button data-tab="map"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 3.2 3 5.3v15.5l5.5-2.1zm1.5-.1v15.6l4 2.2V5.3zm5.5 2.2v15.6L21 18.9V3.3z"/></svg>Map</button>
   <button data-tab="club"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7" r="3.3"/><circle cx="5" cy="9" r="2.5"/><circle cx="19" cy="9" r="2.5"/><path d="M12 11.5c3.4 0 6 1.9 6 4.6V19H6v-2.9c0-2.7 2.6-4.6 6-4.6zM5 12.8c.5 0 1 .05 1.4.15A5.6 5.6 0 0 0 4.6 16.6V19H1v-2.4c0-2.2 1.8-3.8 4-3.8zm14 0c2.2 0 4 1.6 4 3.8V19h-3.6v-2.4a5.6 5.6 0 0 0-1.8-3.65c.45-.1.9-.15 1.4-.15z"/></svg>Club</button>
   <button data-tab="quests"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2.5h6a1 1 0 0 1 1 1V4h2.5A1.5 1.5 0 0 1 20 5.5v15a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-15A1.5 1.5 0 0 1 5.5 4H8v-.5a1 1 0 0 1 1-1zm3 15.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm.1-9.3c-1.9 0-3.3 1.1-3.4 2.8h2c.1-.6.6-1 1.3-1 .8 0 1.3.4 1.3 1 0 .5-.3.8-1 1.2-1 .6-1.4 1.2-1.3 2.4v.4h1.9v-.3c0-.6.2-.9 1-1.3.9-.5 1.5-1.2 1.5-2.3 0-1.7-1.4-2.9-3.3-2.9z"/></svg>Quests</button>
@@ -1362,6 +1462,7 @@
     <div class="au-logo">RUN<span class="o">O<svg class="leaf" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21C3 10 10 3 21 3c0 11-7 18-18 18z" fill="currentColor"/><path d="M5 19 14 10" stroke="#f3f7ea" stroke-width="1.6" stroke-linecap="round"/></svg></span></div>
     <h1 class="au-title">สร้างบัญชี RUNO</h1>
     <div class="au-stack">
+      <div class="au-input"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v1.5h16V19c0-2.8-3.6-5-8-5z"/></svg><input class="au-field" name="nickname" type="text" maxlength="24" autocomplete="nickname" placeholder="ชื่อเล่น (ที่เพื่อนในคลับจะเห็น)" aria-label="ชื่อเล่น"></div>
       <div class="au-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><input class="au-field" name="email" type="email" inputmode="email" autocomplete="email" placeholder="อีเมล" aria-label="อีเมล"></div>
       <div class="au-input"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0 1 10 0V10h.5A1.5 1.5 0 0 1 19 11.5v8A1.5 1.5 0 0 1 17.5 21h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7zm2 0h6V7.5a3 3 0 0 0-6 0V10z"/></svg><input class="au-field" name="password" type="password" autocomplete="new-password" placeholder="รหัสผ่าน (อย่างน้อย 8 ตัว)" aria-label="รหัสผ่าน"><button type="button" class="au-eye" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div>
       <div class="au-input"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0 1 10 0V10h.5A1.5 1.5 0 0 1 19 11.5v8A1.5 1.5 0 0 1 17.5 21h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7zm2 0h6V7.5a3 3 0 0 0-6 0V10z"/></svg><input class="au-field" name="confirm" type="password" autocomplete="new-password" placeholder="ยืนยันรหัสผ่าน" aria-label="ยืนยันรหัสผ่าน"><button type="button" class="au-eye" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div>
@@ -2471,6 +2572,7 @@ function formError(form, msg, field) {
 }
 const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
+let signupNick = '';
 async function authSubmit(form, path, body, busyText) {
   const btn = form.querySelector('[type=submit]'), label = btn.textContent;
   btn.disabled = true; btn.textContent = busyText;
@@ -2481,7 +2583,7 @@ async function authSubmit(form, path, body, busyText) {
     const r = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return formError(form, AUTH_ERRORS[d.error] || 'มีบางอย่างผิดพลาด · ลองใหม่อีกครั้ง');
-    if (path === '/api/auth/signup') store.set('onbPending', d.email);   // first sign-up: show the quiz once
+    if (path === '/api/auth/signup') { store.set('onbPending', d.email); store.set('nick:' + d.email, signupNick); }   // first sign-up: the nickname, then the quiz once
     signIn({ base, token: d.token, email: d.email });
   } catch {
     formError(form, 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ · ตรวจอินเทอร์เน็ตแล้วลองใหม่');
@@ -2498,10 +2600,13 @@ auth.querySelector('[data-screen=login]').addEventListener('submit', e => {
 auth.querySelector('[data-screen=signup]').addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, email = f.elements.email.value.trim(), password = f.elements.password.value;
+  const nick = f.elements.nickname.value.replace(/\s+/g, ' ').trim();
+  if (!nick) return formError(f, 'ใส่ชื่อเล่นก่อนนะ (ไม่เกิน 24 ตัวอักษร)', 'nickname');
   if (!validEmail(email)) return formError(f, 'กรอกอีเมลให้ถูกต้อง', 'email');
   if (password.length < 8) return formError(f, 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร', 'password');
   if (password !== f.elements.confirm.value) return formError(f, 'รหัสผ่านทั้งสองช่องไม่ตรงกัน', 'confirm');
   if (!f.elements.terms.checked) return formError(f, 'กรุณายอมรับข้อกำหนดและนโยบายก่อนสมัคร');
+  signupNick = nick;
   authSubmit(f, '/api/auth/signup', { email, password }, 'กำลังสร้างบัญชี…');
 });
 auth.querySelector('[data-screen=forgot]').addEventListener('submit', e => {
@@ -2548,7 +2653,7 @@ function startApp() {
   $('accEmail').textContent = session.email;
   findServer().then(() => { refresh(); pollGarmin(); });
   locateHere();
-  if (store.get('onbPending') === session.email) showOnboard();
+  if (store.get('onbPending') === session.email) startWelcome();
 }
 
 // ---- Screen 3 ----
@@ -2660,16 +2765,113 @@ function followNow(jump = false) {
 $('follow').onclick = () => { follow = true; followNow(true); render(); };
 map.on('dragstart', () => { if (mode === 'live') { follow = false; render(); } });
 
+// ---- Avatar: the picture, its frame and the outfit on the full-body mascot. Kept in this browser, per account. XP buys frames and outfits;
+// rank frames (Bronze ... Legend) unlock by themselves once this month's km reach that rank, and stay yours. ----
+const AV_ANIMALS = [['panda', 'Red panda'], ['rabbit', 'Rabbit'], ['cat', 'Cat'], ['shiba', 'Shiba'], ['bear', 'Bear'], ['fox', 'Fox'], ['otter', 'Otter'], ['capybara', 'Capybara']];
+const AV_ITEMS = [{ id: 0, name: 'Visor', cost: 0, file: 'visor' }, { id: 1, name: 'Sunglasses', cost: 150, file: 'sunglasses' }, { id: 2, name: 'Bandana', cost: 100, file: 'bandana' },
+  { id: 3, name: 'Backpack', cost: 250, file: 'backpack' }, { id: 4, name: 'Headphones', cost: 200, file: 'headphones' }, { id: 5, name: 'Running shoes', cost: 300, file: 'shoes' }];
+const avFrames = () => [{ id: 'none', name: 'No frame', cost: 0 }, { id: 'lime', name: 'Lime', cost: 0 }, { id: 'track', name: 'Track', cost: 120 }, { id: 'paw', name: 'Paw trail', cost: 180 },
+  { id: 'sun', name: 'Sunrise', cost: 220 }, { id: 'leaf', name: 'Leaf', cost: 260 }, ...RANKS.map((r, i) => ({ id: 'rank' + i, name: r.name + ' rank', rank: i }))];
+const avKey = () => 'av:' + (session ? session.email : '');
+const avGet = () => ({ animal: 'panda', owned: [0], equipped: [], frames: ['none', 'lime'], frame: 'lime', spent: 0, ...(session ? store.get(avKey(), {}) : {}) });
+const avSave = a => store.set(avKey(), a);
+const avXp = () => Math.max(0, xpOf(walks) + qxXp() - avGet().spent);
+function avUnlockRanks() {                                   // rank frames you have reached are yours for good
+  const a = avGet(), top = rankIndex(monthKm()); let changed = false;
+  for (let i = 0; i <= top; i++) if (!a.frames.includes('rank' + i)) { a.frames.push('rank' + i); changed = true; }
+  if (changed) avSave(a);
+  return a;
+}
+const avatarHtml = (size, o = avGet()) => `<span class="avf f-${o.frame}" style="--s:${size}px"><img src="img/avatar/${o.animal}.webp" alt="" width="${size}" height="${size}"></span>`;
+function mascotRig(ids) {
+  const sel = AV_ITEMS.filter(a => ids.includes(a.id)), mask = sel.reduce((n, a) => n | (1 << a.id), 0);
+  const label = 'RUNO mascot' + (sel.length ? ' wearing ' + sel.map(a => a.name).join(', ') : ' with no accessories');
+  const art = mask < 2 ? `<img class="rig-body" src="img/avatar/${mask ? 'wearing-visor' : 'standing'}.webp" alt="${label}">`
+    : `<div class="rig-art" role="img" aria-label="${label}" style="background-image:url('img/avatar/outfit-sheet-${mask >> 4}.webp');background-position:${(mask & 15) % 4 * 100 / 3}% ${Math.floor((mask & 15) / 4) * 100 / 3}%"></div>`;
+  return `<div class="rig">${art}</div>`;
+}
+
+// ---- Profile page ----
+let pvData = null;
+async function pvRender() {
+  if (!session) return;
+  $('pvGear').innerHTML = $('gear').innerHTML;
+  const a = avUnlockRanks(), nick = store.get('nick:' + session.email) || session.email.split('@')[0];
+  const draw = () => {
+    const pr = pvData || {}, xpAll = xpOf(walks) + qxXp(), total = walks.reduce((n, w) => n + (w.distance || 0), 0) / 1000, ri = rankIndex(monthKm());
+    $('pvBody').innerHTML = `<div class="pv-hero"><div class="pv-av">${avatarHtml(132, a)}<span class="pv-lv">LV ${lvlAt(xpAll)}</span></div>`
+      + `<h2>${escHtml(pr.name || nick)}</h2><p class="pv-sub">${escHtml([pr.district, pr.club].filter(Boolean).join(' · ') || session.email)}</p>`
+      + `<div class="pv-stats"><div><b class="num">${total.toFixed(1)}</b><span>km total</span></div><div><b class="num">${walks.length}</b><span>runs</span></div><div><b class="num">${avXp()}</b><span>XP to spend</span></div></div>`
+      + `<div class="pv-acts"><button class="btn-join" id="pvStudio" type="button">Customize avatar</button><button class="btn-join open" id="pvEdit" type="button">Edit profile</button></div></div>`
+      + `<div class="pv-rank">${rankBadge(ri, true)}<div><b>${RANKS[ri].name}</b><span>${monthKm().toFixed(1)} km this month</span></div></div>`;
+    $('pvStudio').onclick = avOpen; $('pvEdit').onclick = openProfile;
+  };
+  draw();
+  try { const r = await api('/api/profile'); if (r.ok) { pvData = await r.json(); if (tab === 'profile') draw(); } } catch {}
+}
+$('pvGear').onclick = () => $('gear').click();
+
+// ---- Avatar studio ----
+let av = { tab: 'pic', pic: 'panda', frame: 'lime', item: 0 };
+function avOpen() { const a = avGet(); av = { tab: 'pic', pic: a.animal, frame: a.frame, item: 0 }; avDraw(); $('avatarView').hidden = false; $('avatarView').scrollTop = 0; }
+const frameLock = (f, a) => f.rank != null && !a.frames.includes(f.id);
+function avStatus(kind, id, a) {                              // text under a card + what the main button does
+  if (kind === 'frame') { const f = avFrames().find(x => x.id === id); return a.frame === id ? ['✓ Equipped', 'Equipped'] : a.frames.includes(id) ? ['Owned', 'Equip frame'] : f.rank != null ? [`Reach ${RANKS[f.rank].name}`, `Reach ${RANKS[f.rank].name} to unlock`] : [f.cost + ' XP', `Unlock for ${f.cost} XP`]; }
+  const it = AV_ITEMS[id]; return a.equipped.includes(id) ? ['✓ Wearing', 'Take off'] : a.owned.includes(id) ? ['Owned', 'Put on'] : [it.cost + ' XP', `Unlock for ${it.cost} XP`];
+}
+function avDraw() {
+  const a = avUnlockRanks();
+  $('avXp').textContent = '✦ ' + avXp() + ' XP';
+  $('avPrev').innerHTML = `<div>${avatarHtml(118, { animal: av.tab === 'pic' ? av.pic : a.animal, frame: av.tab === 'frame' ? av.frame : a.frame })}</div><div class="av-rig">${mascotRig(a.equipped)}</div>`;
+  $('avTabs').innerHTML = [['pic', 'Picture'], ['frame', 'Frame'], ['out', 'Outfit']].map(t => `<button role="tab" data-t="${t[0]}" aria-selected="${av.tab === t[0]}">${t[1]}</button>`).join('');
+  const act = $('avAct'), clr = $('avClear');
+  clr.hidden = av.tab !== 'out' || !a.equipped.length;
+  if (av.tab === 'pic') {
+    $('avGrid').innerHTML = AV_ANIMALS.map(([id, name]) => `<button class="av-card${av.pic === id ? ' sel' : ''}${a.animal === id ? ' on' : ''}" data-pic="${id}"><img src="img/avatar/${id}.webp" alt="" style="border-radius:50%"><strong>${name}</strong><small>${a.animal === id ? '✓ In use' : 'Free'}</small></button>`).join('');
+    act.textContent = a.animal === av.pic ? 'In use' : 'Use this picture'; act.disabled = a.animal === av.pic;
+  } else if (av.tab === 'frame') {
+    $('avGrid').innerHTML = avFrames().map(f => `<button class="av-card${av.frame === f.id ? ' sel' : ''}${a.frame === f.id ? ' on' : ''}" data-frame="${f.id}">${avatarHtml(60, { animal: a.animal, frame: f.id })}<strong>${f.name}</strong><small>${avStatus('frame', f.id, a)[0]}</small></button>`).join('');
+    const f = avFrames().find(x => x.id === av.frame), st = avStatus('frame', av.frame, a);
+    act.textContent = st[1]; act.disabled = a.frame === av.frame || frameLock(f, a) || (!a.frames.includes(f.id) && f.cost > avXp());
+  } else {
+    $('avGrid').innerHTML = AV_ITEMS.map(it => `<button class="av-card${av.item === it.id ? ' sel' : ''}${a.equipped.includes(it.id) ? ' on' : ''}" data-item="${it.id}"><img src="img/avatar/${it.file}.webp" alt=""><strong>${it.name}</strong><small>${avStatus('item', it.id, a)[0]}</small></button>`).join('');
+    const it = AV_ITEMS[av.item]; act.textContent = avStatus('item', av.item, a)[1]; act.disabled = !a.owned.includes(it.id) && it.cost > avXp();
+  }
+}
+$('avTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) { av.tab = b.dataset.t; avDraw(); } });
+$('avGrid').addEventListener('click', e => {
+  const c = e.target.closest('.av-card'); if (!c) return;
+  if (c.dataset.pic) av.pic = c.dataset.pic; else if (c.dataset.frame) av.frame = c.dataset.frame; else av.item = Number(c.dataset.item);
+  avDraw();
+});
+$('avAct').onclick = () => {
+  const a = avGet();
+  if (av.tab === 'pic') a.animal = av.pic;
+  else if (av.tab === 'frame') {
+    const f = avFrames().find(x => x.id === av.frame);
+    if (!a.frames.includes(f.id)) { if (f.rank != null || f.cost > avXp()) return; a.spent += f.cost; a.frames.push(f.id); toast(`${f.name} unlocked`); }
+    a.frame = f.id;
+  } else {
+    const it = AV_ITEMS[av.item];
+    if (!a.owned.includes(it.id)) { if (it.cost > avXp()) return; a.spent += it.cost; a.owned.push(it.id); toast(`${it.name} unlocked`); a.equipped.push(it.id); }
+    else if (a.equipped.includes(it.id)) a.equipped = a.equipped.filter(x => x !== it.id); else a.equipped.push(it.id);
+  }
+  avSave(a); avDraw(); if (tab === 'profile') pvRender();
+};
+$('avClear').onclick = () => { const a = avGet(); a.equipped = []; avSave(a); avDraw(); };
+$('avBack').onclick = () => { $('avatarView').hidden = true; pvRender(); };
+
 // ---- Home (main menu) and the bottom bar --------------------------------------------------------
 // tab: 'home' (main menu) | 'map' (map + ▶) | 'club' | 'quests' | 'profile' (coming soon)
 let tab = 'home';
-const TAB_NAMES = { profile: 'Profile' };
+const TAB_NAMES = {};
 function setTab(t) {
   const apply = () => {
     tab = t;
     updateTabs();
     if (t === 'map') requestAnimationFrame(() => { place(); map.resize(); fitRoute(false); });
     if (t === 'club') renderClub();
+    if (t === 'profile') pvRender();
     if (t === 'quests') { qAnimate = true; qEnter = true; qSel = null; renderQuests(); }
     if (t === 'home') { renderHome(); if (!homeIn) { homeIn = true; homeEntrance(); } }
   };
@@ -2730,6 +2932,8 @@ function updateTabs() {
   $('tabView').hidden = !(idle && TAB_NAMES[tab]);
   $('questView').hidden = !(idle && tab === 'quests');
   $('clubView').hidden = !(idle && tab === 'club');
+  $('profileView').hidden = !(idle && tab === 'profile');
+  if (!(idle && tab === 'profile')) $('avatarView').hidden = true;
   if (!(idle && tab === 'club')) { clStop(); pagesHide(); }
   $('nav').hidden = !idle;
   if (!idle || tab !== 'home') { rankOpen = false; lbSeq++; }
@@ -2760,8 +2964,43 @@ const OB_KINDS = {
 };
 let ob = null;
 const obKey = () => 'onb:' + (session ? session.email : '');
+// ---- First sign-up: save the nickname on the account, ask for the location once, then the quiz ----
+async function startWelcome() {
+  const nick = store.get('nick:' + session.email);
+  if (nick) { try { await postJSON('/api/profile', { name: nick }); } catch {} }      // the club chat and rankings show it; no profile form needed
+  askLocation(() => showOnboard());
+}
+function askLocation(next) {
+  if (DEMO || !navigator.geolocation || !window.isSecureContext) return next();
+  const box = $('locAsk'); box.hidden = false; $('laErr').textContent = '';
+  const done = () => { box.hidden = true; next(); };
+  $('laSkip').onclick = done;
+  $('laAllow').onclick = () => {
+    $('laAllow').classList.add('busy');
+    navigator.geolocation.getCurrentPosition(async p => {
+      $('laAllow').classList.remove('busy');
+      updatePlace(p.coords.latitude, p.coords.longitude);
+      await saveLocationProfile(p.coords.latitude, p.coords.longitude);
+      done();
+    }, () => { $('laAllow').classList.remove('busy'); $('laErr').textContent = 'ยังไม่ได้รับอนุญาต · เปิดสิทธิ์ตำแหน่งให้เบราว์เซอร์ หรือกด "ไว้ทีหลัง"'; },
+    { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 });
+  };
+}
+// The district and country of the position, written into the account's profile (only into blanks: what the runner typed stays).
+async function saveLocationProfile(lat, lon) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&zoom=10&addressdetails=1&accept-language=th`);
+    const a = (await r.json()).address || {};
+    const district = String(a.city_district || a.district || a.suburb || a.county || a.town || a.city || a.state_district || a.state || '').slice(0, 40);
+    const country = String(a.country_code || '').toUpperCase();
+    let pr = {}; try { const q = await api('/api/profile'); if (q.ok) pr = await q.json(); } catch {}
+    const name = pr.name || store.get('nick:' + session.email); if (!name) return;
+    await postJSON('/api/profile', { name, country: pr.country || country, district: pr.district || district });
+  } catch {}
+}
+
 function showOnboard() {
-  ob = { step: 0, name: '', age: '', level: 1, days: [], obst: '', goal: '' };
+  ob = { step: 0, name: (session && store.get('nick:' + session.email)) || '', age: '', level: 1, days: [], obst: '', goal: '' };
   $('onboard').hidden = false; $('onboard').scrollTop = 0;
   obRender(1);
 }
@@ -3386,7 +3625,7 @@ function clDraw() {
   const gap = above ? `${(above.km - mine.km).toFixed(1)} km behind ${escHtml(above.name)}` : below ? (mine.km > below.km ? `You lead ${escHtml(below.name)} by ${(mine.km - below.km).toFixed(1)} km` : 'Be the first to run for the club this month') : '';
   const p = above ? (above.km > 0 ? Math.min(1, mine.km / above.km) : 0) : mine.km > 0 ? 1 : 0;
   body.style.setProperty('--c', mine.color);
-  body.innerHTML = `<div class="cl-hero" style="--c:${mine.color}"><div class="cl-hd">${crest(mine, 48)}<div><b>${escHtml(mine.name)}</b><span>${escHtml(mine.en)} · ${mine.area}</span></div><button class="cl-sw" id="clFind">Find club</button></div>`
+  body.innerHTML = `<div class="cl-hero" style="--c:${mine.color};--img:${clArt(mine).img ? `url(${clArt(mine).img})` : FIELD_ART}"><div class="cl-hd">${crest(mine, 48)}<div><b>${escHtml(mine.name)}</b><span>${escHtml(mine.en)} · ${mine.area}</span></div><button class="cl-sw" id="clFind">Find club</button></div>`
     + `<div class="cl-stats"><div><span>This month</span><b class="num" id="clKm">${mine.km.toFixed(1)}<small> km</small></b></div><div><span>Club rank</span><b class="num">#${mine.rank}<small> of ${sorted.length}</small></b></div><div><span>Runners</span><b class="num">${mine.members}</b></div></div>`
     + `<div class="cl-gap">${gap}<div class="cl-bar"><i style="--p:${p}"></i></div></div><button class="cl-leave" id="clLeave">Leave club</button></div>`
     + `<div class="cl-seg" role="tablist" aria-label="Club sections">${[['chat', 'Chat'], ['rank', 'Ranking'], ['runners', 'Runners']].map(t => `<button role="tab" data-t="${t[0]}" aria-selected="${cl.tab === t[0]}">${t[1]}</button>`).join('')}</div>`
@@ -3539,8 +3778,7 @@ async function clJoin(id) {
   if (cur && !confirm(`Switch to ${target.name}? You will leave ${cur.name}.`)) return;
   const btns = [...document.querySelectorAll(`[data-join="${id}"], #cdJoin`)]; btns.forEach(b => b.classList.add('busy'));       // pressed: dim while the server answers
   try {
-    const r = await postJSON('/api/clubs/join', { id });
-    if (r.status === 409) { pagesHide(); toast('Set your name first, then join'); openProfile(); return; }
+    const r = await postJSON('/api/clubs/join', { id, name: (session && store.get('nick:' + session.email)) || '' });
     if (!r.ok) { btns.forEach(b => b.classList.remove('busy')); return toast('Could not join the club'); }
     cl.data = await r.json(); cl.msgs = []; cl.last = 0; cl.tab = 'chat'; qEnterClub = true;
     pagesHide(); toast(`Joined ${target.name}`); clDraw();
@@ -3708,7 +3946,7 @@ $('pfForm').addEventListener('submit', async e => {
   try {
     const r = await postJSON('/api/profile', { name, country: $('pfCountry').value, district: $('pfDistrict').value });
     if (!r.ok) throw new Error(r.status);
-    $('profileDlg').close(); toast('บันทึกโปรไฟล์แล้ว'); lbLoad();
+    $('profileDlg').close(); toast('บันทึกโปรไฟล์แล้ว'); lbLoad(); if (tab === 'profile') pvRender();
   } catch { $('pfErr').textContent = 'บันทึกไม่ได้ · ลองอีกครั้ง'; }
   $('pfSave').disabled = false;
 });
