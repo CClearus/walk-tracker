@@ -58,7 +58,7 @@ const PLAN_AGES = ["u18", "18-39", "40-59", "60+", ""];
 // The preset clubs: parks in Bangkok and Chonburi. A runner is in one club at a time.
 const CLUBS = [
   { id: "lumphini", name: "สวนลุมพินี", en: "Lumphini Park", area: "Bangkok", abbr: "LP", color: "#2f8f4e" },
-  { id: "thungnachaei", name: "ทุ่งนาเชย", en: "Thung Na Chaei", area: "Chonburi", abbr: "TN", color: "#b36a08" },
+  { id: "thungnachaei", name: "ทุ่งนาเชย", en: "Thung Na Chaei", area: "Chanthaburi", abbr: "TN", color: "#b36a08" },
   { id: "benjakitti", name: "สวนเบญจกิติ", en: "Benjakitti Park", area: "Bangkok", abbr: "BK", color: "#1f8fa6" },
   { id: "rotfai", name: "สวนรถไฟ", en: "Suan Rot Fai", area: "Bangkok", abbr: "RF", color: "#d4553a" },
   { id: "bangsaen", name: "หาดบางแสน", en: "Bangsaen Beach", area: "Chonburi", abbr: "BS", color: "#5468d4" },

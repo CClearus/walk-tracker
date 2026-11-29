@@ -96,6 +96,11 @@
   .hrbox.off b { color: var(--off); }
   /* today's steps from the watch, mirroring the heart-rate box on the other side of the start button */
   .stepbox { left: auto; right: 6px; padding-top: 6px; }
+  /* a small "play" to try Garmin mode without a watch, like the demo GPS of phone mode */
+  .sim-btn { display: flex; align-items: center; gap: 6px; margin: 12px auto 0; padding: 7px 14px; border-radius: 999px; background: var(--green-soft); color: var(--green-deep); font-size: 12.5px; font-weight: 600; }
+  .sim-btn[hidden] { display: none; }
+  .sim-btn:active { transform: scale(.96); }
+  .sim-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   .stepbox b { font-size: 22px; }   /* step counts are wider than a heart rate */
   .stepbox .feet { position: absolute; top: 7px; right: 7px; width: 12px; height: 12px; fill: var(--green); }
   .stepbox.off .feet { fill: var(--off); }
@@ -867,6 +872,39 @@
   .cl-send .au-field:focus { box-shadow: none; }
   .cl-send button { flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--c, var(--green-deep)); color: #fff; display: grid; place-items: center; }
   .cl-send button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  /* header: reset pill + leaderboard button */
+  .cl-hr { display: flex; align-items: center; gap: 8px; }
+  .cl-trophy { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--green-deep); color: #d3ff6b; transition: transform .1s; }
+  .cl-trophy:active { transform: scale(.92); }
+  .cl-trophy:focus-visible, .btn-join:focus-visible, .cr-row:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  /* the chunky Join button: a solid lime face with a darker lip that presses down (the press-in pattern of Duolingo / Strava calls to action) */
+  .btn-join { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 18px; border-radius: 14px;
+    background: #b8f04e; color: #143323; font-size: 16px; font-weight: 700; letter-spacing: .2px; box-shadow: 0 4px 0 #7fae22;
+    transition: transform .08s, box-shadow .08s, background .15s; }
+  .btn-join:hover { background: #c4f565; }
+  .btn-join:active { transform: translateY(3px); box-shadow: 0 1px 0 #7fae22; }
+  .btn-join.open { background: var(--green-deep); color: #d3ff6b; box-shadow: 0 4px 0 #0b1f15; }
+  .btn-join.open:active { box-shadow: 0 1px 0 #0b1f15; }
+  .btn-join.on { background: #e8f2d6; color: #3d7a1c; box-shadow: none; transform: none; cursor: default; }
+  .btn-join.busy { opacity: .65; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .btn-join { transition: none; } }
+  /* club leaderboard page */
+  .cr-sub { margin: -4px 0 2px; font-size: 13px; color: var(--muted); }
+  .cr-list { display: flex; flex-direction: column; gap: 10px; }
+  .cr-row { display: grid; grid-template-columns: 30px 56px 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 10px 14px 10px 10px; text-align: left; border-radius: 16px; background: #fff;
+    box-shadow: 0 1px 2px rgba(29, 51, 38, .1), 0 4px 12px rgba(29, 51, 38, .06); animation: lvIn .4s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
+  .cr-row.me { box-shadow: inset 0 0 0 2px #8fd04a, 0 4px 12px rgba(29, 51, 38, .08); background: #f6fbe9; }
+  .cr-pos { text-align: center; font: 700 22px/1 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--muted); }
+  .cr-row:nth-child(1) .cr-pos { color: #c99a06; } .cr-row:nth-child(2) .cr-pos { color: #7d8884; } .cr-row:nth-child(3) .cr-pos { color: #a3622f; }
+  .cr-img { width: 56px; height: 56px; border-radius: 12px; background: var(--c) center / cover no-repeat; }
+  .cr-n { min-width: 0; }
+  .cr-n b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15.5px; }
+  .cr-n small { display: block; font-size: 12px; color: var(--muted); }
+  .cr-bar { height: 6px; margin-top: 6px; border-radius: 99px; background: #e8efdc; overflow: hidden; }
+  .cr-bar i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); border-radius: 99px; background: var(--c); }
+  .cr-km { text-align: right; font: 700 24px/1 "Barlow Condensed", "Chakra Petch", sans-serif; white-space: nowrap; }
+  .cr-km small { display: block; margin-top: 2px; font: 500 11px/1 "Chakra Petch", sans-serif; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .cr-row { animation: none; } }
   /* header pill: plain text, even padding */
   .qv-lv.cl-rs { padding: 5px 12px; }
   /* no club yet: the panda card sits in the middle of the page */
@@ -874,11 +912,12 @@
   #clBody.cl-solo { display: flex; flex-direction: column; justify-content: center;
     min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--nav-h) - 72px); }
   /* find a club + the club page: full pages inside the Club tab */
-  #cfPage, #cdPage { position: fixed; inset: 0; z-index: 14; overflow-y: auto; background: var(--pale); color: var(--ink); scrollbar-width: none;
+  #cfPage, #cdPage, #crPage { position: fixed; inset: 0; z-index: 14; overflow-y: auto; background: var(--pale); color: var(--ink); scrollbar-width: none;
     padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 24px); }
   #cdPage { z-index: 15; }
-  #cfPage::-webkit-scrollbar, #cdPage::-webkit-scrollbar { display: none; }
-  #cfPage[hidden], #cdPage[hidden] { display: none; }
+  #crPage { z-index: 14; }
+  #cfPage::-webkit-scrollbar, #cdPage::-webkit-scrollbar, #crPage::-webkit-scrollbar { display: none; }
+  #cfPage[hidden], #cdPage[hidden], #crPage[hidden] { display: none; }
   .cp { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
   .cp-head { display: flex; align-items: center; gap: 4px; margin-left: -10px; min-height: 44px; }
   .cp-head h1 { margin: 0; font-size: 22px; font-style: italic; }
@@ -894,7 +933,7 @@
   .cp-sort .cl-seg { flex: 1; }
   .cp-list { display: flex; flex-direction: column; gap: 14px; }
   .cp-credit { margin: 2px 0 0; text-align: center; font-size: 11px; color: var(--muted); }
-  .cp-back:focus-visible, .cp-chips button:focus-visible, .cc-open:focus-visible, .cc-join:focus-visible, .cd-tabs button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .cp-back:focus-visible, .cp-chips button:focus-visible, .cc-open:focus-visible, .cd-tabs button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   /* the big club card */
   .cc { border-radius: var(--card-r); background: #fff; overflow: hidden; animation: lvIn .45s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 60ms);
     box-shadow: 0 1px 2px rgba(29, 51, 38, .1), 0 8px 20px rgba(29, 51, 38, .08); }
@@ -909,8 +948,7 @@
   .cc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; padding: 12px 0 2px; border-top: 1px solid #eef2e6; }
   .cc-stats b { display: block; font: 700 25px/1.05 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--ink); }
   .cc-stats span { font-size: 11.5px; color: var(--muted); }
-  .cc-join { display: block; width: calc(100% - 32px); height: 46px; margin: 12px 16px 16px; border-radius: 12px; background: var(--green-deep); color: #d3ff6b; font-size: 15px; font-weight: 700; }
-  .cc-join.on { background: #e8f2d6; color: #3d7a1c; }
+  .cc .btn-join { width: calc(100% - 32px); margin: 12px 16px 18px; }
   .cp-none { padding: 40px 10px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.6; }
   /* the club's own page */
   .cd-hero { position: relative; aspect-ratio: 16 / 9; border-radius: var(--card-r); background: var(--c) center / cover no-repeat; box-shadow: 0 1px 2px rgba(29, 51, 38, .1), 0 8px 20px rgba(29, 51, 38, .08); }
@@ -1087,7 +1125,7 @@
 <!-- Club: my club, the club ranking, the group chat -->
 <section id="clubView" hidden aria-label="Club">
   <div class="qv">
-    <header class="tb"><div class="tb-row"><h1>Club</h1><span class="qv-lv cl-rs" id="clReset"></span></div></header>
+    <header class="tb"><div class="tb-row"><h1>Club</h1><div class="cl-hr"><span class="qv-lv cl-rs" id="clReset"></span><button class="cl-trophy" id="clTrophy" aria-label="Club leaderboard"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h3a1 1 0 0 1 1 1v1.5A4.5 4.5 0 0 1 16.7 12 5 5 0 0 1 13 14.9V17h3v2h1v2H7v-2h1v-2h3v-2.1A5 5 0 0 1 7.3 12 4.5 4.5 0 0 1 3 7.5V6a1 1 0 0 1 1-1h3zm-2 4.5c0 1.1.7 2 1.7 2.4A8 8 0 0 1 6 7H5zM19 7h-1a8 8 0 0 1-.7 2.9c1-.4 1.7-1.3 1.7-2.4z"/></svg></button></div></div></header>
     <div id="clBody"></div>
   </div>
 </section>
@@ -1101,6 +1139,14 @@
     <div class="cp-sort"><span>Sort by</span><div class="cl-seg" id="cfSort" role="tablist" aria-label="Sort clubs"></div></div>
     <div class="cp-list" id="cfList"></div>
     <p class="cp-credit">Photos from Wikimedia Commons. Credits are listed on each club's page.</p>
+  </div>
+</section>
+<!-- Club leaderboard: the clubs ranked by km this month -->
+<section id="crPage" hidden aria-label="Club leaderboard">
+  <div class="cp">
+    <header class="cp-head"><button class="cp-back" id="crBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Club leaderboard</h1></header>
+    <p class="cr-sub" id="crSub"></p>
+    <div class="cr-list" id="crList"></div>
   </div>
 </section>
 <section id="cdPage" hidden aria-label="Club">
@@ -1259,6 +1305,7 @@
         <svg width="26" height="26" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>
       </button>
     </div>
+    <button class="sim-btn" id="simBtn" type="button" hidden><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>Simulate a run</button>
   </div>
   <div class="history">
     <h2>ประวัติการวิ่ง</h2>
@@ -1829,7 +1876,7 @@ async function linkWatch(key) {
 
 let lastPoll = 0;
 async function pollGarmin() {
-  if (!session || API === null || gStatus === 'nolink' || document.hidden) return;
+  if (gSim || !session || API === null || gStatus === 'nolink' || document.hidden) return;      // a simulated run feeds itself
   // Every second during a Garmin walk, every 2 s in Garmin mode (to see the watch connect),
   // otherwise every 10 s. Keeps the free cloud tier comfortable.
   const every = gLive ? 0 : srcMode === 'garmin' || startAt ? 2000 : 10000;
@@ -1840,6 +1887,10 @@ async function pollGarmin() {
     d = await (await api('/api/live')).json();
   } catch { if (session) { gStatus = 'offline'; renderBar(); render(); } return; }
   if (d.linked === false) { gStatus = 'nolink'; gWatch = null; renderBar(); render(); return; }
+  gHandle(d);
+}
+// One live answer (from the server, or from the simulated run) -> state and screens.
+function gHandle(d) {
   gWatch = d.watch || null;
   const isLive = d.id && d.active && d.age < LIVE_TIMEOUT;
   if (!isLive) {
@@ -1876,6 +1927,50 @@ async function pollGarmin() {
   const prevLast = prev && prev.trail.length ? toLngLat(prev.trail[prev.trail.length - 1]) : null;
   if (activeSource() === 'garmin' && last && (isNew || !prevLast || last[0] !== prevLast[0] || last[1] !== prevLast[1])) moveDot(last, 'garmin');
 }
+// ---- Simulated run: the page plays the watch. No server, no real GPS, nothing is saved (fake runs would
+// pollute the history and the club totals). Laps of an oval at Lumphini Park at ~5'30"/km, heart rate climbing
+// to ~150, steps counting up. Pause, resume and stop on the running screen work as with a real watch. ----
+let gSim = null;
+const SIM = { lat: 13.7307, lon: 100.5418, rx: 420, ry: 300 };
+function simStart() {
+  if (gSim || gLive || ph) return;
+  gSim = { id: Math.floor(Date.now() / 1000), t: 0, dist: 0, ang: 0, paused: false, hr: 72, steps: 4200, trail: [], timer: 0, speed: 0 };
+  gHrs = [];
+  simTick();
+  gSim.timer = setInterval(simTick, 1000);
+}
+function simPoint(a) {
+  return [SIM.lat + SIM.ry * Math.cos(a) / 111320, SIM.lon + SIM.rx * Math.sin(a) / (111320 * Math.cos(SIM.lat * Math.PI / 180))];
+}
+function simTick() {
+  const g = gSim; if (!g) return;
+  if (!g.paused) {
+    g.t++;
+    g.speed = 2.95 + 0.25 * Math.sin(g.t / 37) + (Math.random() - .5) * .1;
+    g.dist += g.speed;
+    g.ang += g.speed / (2 * Math.PI * Math.sqrt((SIM.rx ** 2 + SIM.ry ** 2) / 2)) * 2 * Math.PI;
+    g.steps += Math.round(g.speed * 0.95);
+    g.trail.push(simPoint(g.ang));
+  } else g.speed = 0;
+  const target = g.paused ? 95 : 148 + 10 * Math.sin(g.t / 53);
+  g.hr += (target - g.hr) * .05;
+  const hr = Math.round(g.hr + (Math.random() - .5) * 4), here = g.trail[g.trail.length - 1];
+  if (!g.paused) { const q = simPoint(g.ang + .01); g.hdg = (Math.atan2((q[1] - here[1]) * Math.cos(SIM.lat * Math.PI / 180), q[0] - here[0]) * 180 / Math.PI + 360) % 360; }
+  gHandle({ linked: true, id: g.id, active: true, age: 0, t: g.t, dist: Math.round(g.dist), speed: g.speed, avg: g.t ? g.dist / g.t : 0, hr, hdg: g.hdg || 0, paused: g.paused,
+    trail: g.trail.slice(), pendingCmd: null, watch: { age: 0, gps: 4, bat: 80, hr, steps: g.steps, state: g.paused ? 'paused' : 'walking' } });
+}
+function simCommand(cmd) {
+  const g = gSim; if (!g) return;
+  if (cmd === 'pause') g.paused = true;
+  else if (cmd === 'resume') g.paused = false;
+  else if (cmd === 'stop') {
+    clearInterval(g.timer); gSim = null;
+    gHandle({ linked: true, active: false, watch: { age: 0, gps: 4, bat: 80, hr: Math.round(g.hr), steps: g.steps, state: 'idle' } });   // the run ends: summary
+    return;
+  }
+  simTick();
+}
+
 function gElapsed() {
   if (!gClock) return 0;
   return gLive && gLive.paused ? gClock.t : gClock.t + (performance.now() - gClock.at) / 1000;
@@ -1883,6 +1978,7 @@ function gElapsed() {
 async function gCommand(cmd) {
   pending = { cmd, at: Date.now() };
   render();
+  if (gSim) return simCommand(cmd);
   try {
     await postJSON('/api/control', { cmd });
   } catch { pending = null; if (session) toast('ส่งคำสั่งไม่ได้'); render(); }
@@ -2152,6 +2248,7 @@ function renderWatchPanel() {
   const box = $('hrBox'), show = srcMode === 'garmin';
   box.hidden = !show;
   $('stepBox').hidden = !show;
+  $('simBtn').hidden = !show || !!gLive || !!gSim;
   if (!show) return;
   const here = watchHere();
   const hr = gLive && gLive.hr ? gLive.hr : here && gWatch.hr ? gWatch.hr : null;
@@ -2168,6 +2265,7 @@ function renderWatchPanel() {
   sb.setAttribute('aria-label', st == null ? 'ยังไม่มีจำนวนก้าวจากนาฬิกา' : `วันนี้เดินไป ${st} ก้าว`);
 }
 // Tapping it says what's missing (the same reason ▶ is grey), or links the watch
+$('simBtn').onclick = simStart;
 $('stepBox').onclick = () => toast(gWatch && gWatch.steps != null ? 'จำนวนก้าววันนี้จากนาฬิกา' : 'เปิดแอป RUNO บนนาฬิกาเพื่อดูจำนวนก้าว');
 $('hrBox').onclick = () => {
   if (gStatus === 'nolink') return askLinkKey();
@@ -2434,7 +2532,7 @@ function signOut(msg) {
   tab = 'home'; updateTabs(); homeIn = false;
   $('onboard').hidden = true; ob = null; cl = { data: null, tab: 'chat', msgs: [], last: 0, timer: 0, members: null, area: 'All', err: '' }; clStop();
   renderList(); renderBar(); render();
-  showAuth('login');
+  showIntro();
   if (msg) toast(msg);
 }
 $('logout').onclick = async () => {
@@ -3361,7 +3459,7 @@ const CLUB_ART = {
   benjakitti: { img: 'img/clubs/benjakitti.webp', lat: 13.7243, lon: 100.5583, desc: 'Lakeside path with the city skyline across the water.', credit: 'Photo: Slyronit, CC BY-SA 4.0' },
   rotfai: { img: 'img/clubs/rotfai.webp', lat: 13.8013, lon: 100.5526, desc: 'Flat, shaded paths in the north of Bangkok, next to Chatuchak.', credit: 'Photo: Supanut Arunoprayote, CC BY 4.0 (Chatuchak Park, next door)' },
   bangsaen: { img: 'img/clubs/bangsaen.webp', lat: 13.2917, lon: 100.9133, desc: 'Run the shoreline under the palms at Bangsaen.', credit: 'Photo: Slyronit, CC BY-SA 4.0' },
-  thungnachaei: { img: null, lat: null, lon: null, desc: 'Open space for easy runs in Chonburi.', credit: '' },
+  thungnachaei: { img: null, lat: null, lon: null, desc: 'Open space for easy runs in Chanthaburi.', credit: '' },
 };
 const clArt = c => CLUB_ART[c.id] || { img: null, desc: '', credit: '' };
 const clBg = c => { const a = clArt(c); return a.img ? `background-image:url(${a.img})` : `background-image:${FIELD_ART}`; };
@@ -3378,7 +3476,7 @@ function cfSorted() {
   return list;
 }
 function cfDraw() {
-  const areas = ['All', 'Bangkok', 'Chonburi'];
+  const areas = ['All', ...new Set(cl.data.clubs.map(c => c.area))];       // from the data, so a new province appears by itself
   $('cfChips').innerHTML = areas.map(a => `<button type="button" role="radio" aria-checked="${cl.area === a}" data-a="${a}">${a}</button>`).join('');
   $('cfSort').innerHTML = CF_SORTS.map(t => `<button role="tab" data-s="${t[0]}" aria-selected="${cl.sort === t[0]}">${t[1]}</button>`).join('');
   const list = cfSorted();
@@ -3388,7 +3486,7 @@ function cfDraw() {
       + `<div class="cc-img" style="${clBg(c)}"><span class="cc-pill">${escHtml(c.area)}</span><span class="cc-rank">#${c.rank}</span></div>`
       + `<div class="cc-b"><h3>${escHtml(c.name)}</h3><p class="cc-en">${escHtml(c.en)}${away != null ? ` · ${away} km away` : ''}</p><p class="cc-d">${escHtml(clArt(c).desc)}</p>`
       + `<div class="cc-stats"><div><b class="num">${c.members}</b><span>member${c.members === 1 ? '' : 's'}</span></div><div><b class="num">${clFmt(c.km)}</b><span>km this month</span></div><div><b class="num">${clFmt(c.total || 0)}</b><span>km total</span></div></div></div></button>`
-      + `<button class="cc-join${c.joined ? ' on' : ''}" data-join="${c.id}"${c.joined ? ' disabled' : ''}>${c.joined ? 'Joined' : 'Join club'}</button></article>`;
+      + `<button class="btn-join${c.joined ? ' on' : ''}" data-join="${c.id}"${c.joined ? ' disabled' : ''}>${c.joined ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Joined' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Join club'}</button></article>`;
   }).join('') : '<div class="cp-none">No club matches.<br>Try another name or area.</div>';
 }
 function cfOpen() {
@@ -3396,7 +3494,20 @@ function cfOpen() {
   cl.area = 'All'; cl.q = ''; cl.sort = 'rank'; $('cfSearch').value = '';
   cfDraw(); $('cfPage').hidden = false; $('cfPage').scrollTop = 0;
 }
-function pagesHide() { $('cfPage').hidden = true; $('cdPage').hidden = true; }
+function pagesHide() { $('cfPage').hidden = true; $('cdPage').hidden = true; $('crPage').hidden = true; }
+// The club leaderboard: every club ranked by km this month, your club marked. Works without a club too.
+function crDraw() {
+  const list = cl.data.clubs, top = Math.max(1, ...list.map(c => c.km));
+  $('crSub').textContent = `Km this month · ${clReset(cl.data.resets)}`;
+  $('crList').innerHTML = list.map((c, i) => `<button class="cr-row${c.joined ? ' me' : ''}" data-open="${c.id}" style="--c:${c.color};--i:${i}" aria-label="${escHtml(c.en)}, rank ${c.rank}">`
+    + `<span class="cr-pos num">${c.rank}</span><span class="cr-img" style="${clBg(c)}"></span>`
+    + `<span class="cr-n"><b>${escHtml(c.name)}</b><small>${escHtml(c.area)} · ${c.members} member${c.members === 1 ? '' : 's'}${c.joined ? ' · your club' : ''}</small><span class="cr-bar"><i style="--p:${(c.km / top).toFixed(3)}"></i></span></span>`
+    + `<span class="cr-km num">${clFmt(c.km)}<small>km</small></span></button>`).join('');
+}
+function crOpen() { if (!cl.data) return toast('Clubs are not loaded yet'); crDraw(); $('crPage').hidden = false; $('crPage').scrollTop = 0; }
+$('clTrophy').onclick = crOpen;
+$('crBack').onclick = () => pagesHide();
+$('crList').addEventListener('click', e => { const o = e.target.closest('button[data-open]'); if (o) cdOpen(o.dataset.open); });
 let cd = { id: '', tab: 'today' };
 function cdDraw() {
   const c = cl.data && cl.data.clubs.find(x => x.id === cd.id); if (!c) return;
@@ -3411,12 +3522,12 @@ function cdDraw() {
     + `<div class="cd-hero" style="${clBg(c)}"><span class="cc-pill">${escHtml(c.area)}</span></div>`
     + `<div><h1 class="cd-h1">${escHtml(c.name)}</h1><p class="cd-sub">${escHtml(c.en)} · ${c.members} member${c.members === 1 ? '' : 's'}</p></div><p class="cd-desc">${escHtml(a.desc)}</p>`
     + `<div class="cd-tabs" role="tablist"><button role="tab" data-t="today" aria-selected="${cd.tab === 'today'}">Today</button><button role="tab" data-t="chat" aria-selected="${cd.tab === 'chat'}">Chat</button></div>${tab}`
-    + `<button class="cl-cta" id="cdJoin">${c.joined ? 'Open my club' : 'Join club'}</button>${a.credit ? `<p class="cd-credit">${escHtml(a.credit)}</p>` : ''}</div>`;
+    + `<button class="btn-join${c.joined ? ' open' : ''}" id="cdJoin">${c.joined ? 'Open my club' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Join club'}</button>${a.credit ? `<p class="cd-credit">${escHtml(a.credit)}</p>` : ''}</div>`;
 }
 function cdOpen(id) { cd = { id, tab: 'today' }; cdDraw(); $('cdPage').hidden = false; $('cdPage').scrollTop = 0; }
 $('cfSearch').addEventListener('input', e => { cl.q = e.target.value; cfDraw(); });
 $('cfBack').onclick = () => pagesHide();
-$('cdBack').onclick = () => { $('cdPage').hidden = true; cfDraw(); };
+$('cdBack').onclick = () => { $('cdPage').hidden = true; if (!$('cfPage').hidden) cfDraw(); };
 $('cdBody').addEventListener('click', e => {
   const t = e.target.closest('.cd-tabs button[data-t]'); if (t) { cd.tab = t.dataset.t; cdDraw(); return; }
   if (e.target.closest('#cdChat')) { pagesHide(); cl.tab = 'chat'; clDraw(); return; }
@@ -3426,13 +3537,14 @@ async function clJoin(id) {
   const target = cl.data.clubs.find(c => c.id === id), cur = clMine();
   if (!target || (cur && cur.id === id)) return;
   if (cur && !confirm(`Switch to ${target.name}? You will leave ${cur.name}.`)) return;
+  const btns = [...document.querySelectorAll(`[data-join="${id}"], #cdJoin`)]; btns.forEach(b => b.classList.add('busy'));       // pressed: dim while the server answers
   try {
     const r = await postJSON('/api/clubs/join', { id });
     if (r.status === 409) { pagesHide(); toast('Set your name first, then join'); openProfile(); return; }
-    if (!r.ok) return toast('Could not join the club');
+    if (!r.ok) { btns.forEach(b => b.classList.remove('busy')); return toast('Could not join the club'); }
     cl.data = await r.json(); cl.msgs = []; cl.last = 0; cl.tab = 'chat'; qEnterClub = true;
     pagesHide(); toast(`Joined ${target.name}`); clDraw();
-  } catch { toast('Could not join the club'); }
+  } catch { btns.forEach(b => b.classList.remove('busy')); toast('Could not join the club'); }
 }
 $('clBody').addEventListener('click', async e => {
   if (e.target.closest('#clFind')) { cfOpen(); return; }
@@ -3808,8 +3920,7 @@ booted = true;                                            // from here on, scree
 // cloud), so sign in again, now to the cloud.
 if (session && session.base !== (FORCED_SERVER || CLOUD_SERVER)) { session = null; store.del('session'); }
 if (session) startApp();
-else if (!store.get('introSeen') || params.has('intro')) showIntro();      // a first visit (or ?intro): the intro video, then sign-in
-else showAuth('welcome');        // signed in before: straight into the app, even offline
+else showIntro();                 // signed out: the intro video every time, then the welcome screen (it skips itself if the file can't play)
 setInterval(pollGarmin, 1000);
 setInterval(() => {
   if (document.hidden || !session) return;
