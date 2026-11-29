@@ -76,6 +76,8 @@ class Session {
     private const HR_BUCKET = 15;                // s per bar
     private const HR_BARS = 8;
     private var _hrSum as Number = 0;
+    var milestoneKm as Number = 0;               // last full km reached in this run
+    var milestoneAt as Number? = null;           // getTimer() when it was reached (the coach says it for a while)
     private var _hrN as Number = 0;
 
     private var _accumMs as Number = 0;          // walking time before the current (unpaused) segment
@@ -302,6 +304,8 @@ class Session {
         _accumMs = 0;
         _segStart = System.getTimer();
         _startEpoch = Time.now().value();
+        milestoneKm = 0;
+        milestoneAt = null;
         state = STATE_RECORDING;
         buzz();
         _netBusy = false;                        // the first live update goes out right away
@@ -319,6 +323,14 @@ class Session {
         if (hr != null && hr > 0) {
             _hrSum += hr;
             _hrN++;
+        }
+        if (state == STATE_RECORDING) {
+            var fullKm = (track.distance / 1000).toNumber();
+            if (fullKm > milestoneKm) {
+                milestoneKm = fullKm;
+                milestoneAt = System.getTimer();
+                buzz();
+            }
         }
         if (_ticks % HR_BUCKET == HR_BUCKET - 1 && _hrN > 0) {
             hrBars.add(_hrSum / _hrN);
@@ -394,6 +406,10 @@ class Session {
         if (hr != null) {
             params["hr"] = hr;
         }
+        var st = steps();
+        if (st != null) {
+            params["steps"] = st;
+        }
         _netBusy = true;
         Communications.makeWebRequest(serverUrl() + "/api/hello", params, jsonPostOptions(), method(:onNetResponse));
     }
@@ -429,6 +445,10 @@ class Session {
         var hr = readHeartRate();
         if (hr != null) {
             params["hr"] = hr;
+        }
+        var st = steps();
+        if (st != null) {
+            params["steps"] = st;
         }
         _netBusy = true;
         Communications.makeWebRequest(serverUrl() + "/api/live", params, jsonPostOptions(), method(:onNetResponse));

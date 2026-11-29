@@ -17,3 +17,6 @@ cloud/.prod-key
 
 # Garmin Connect IQ SDK Manager (unzipped here, not part of the project)
 sd/
+
+# graphify knowledge-graph output (local only)
+graphify-out/

@@ -9,6 +9,7 @@ Run:  python pc/server.py     then open http://localhost:8765
 For a phone or the real watch use HTTPS: run tunnel.bat (cloudflared) and use the URL it prints.
 No packages to install, only the Python standard library.
 """
+import datetime
 import hashlib
 import hmac
 import json
@@ -148,7 +149,7 @@ def user_dir(uid: str) -> str:
 # ---- watch ---------------------------------------------------------------------------------------
 def watch_seen(body: dict, state: str) -> None:
     live["watch"] = {"seen": time.time(), "gps": int(body.get("gps") or 0),
-                     "bat": body.get("bat"), "hr": body.get("hr"), "state": state}
+                     "bat": body.get("bat"), "hr": body.get("hr"), "steps": body.get("steps"), "state": state}
 
 
 def hello(body: dict):
@@ -228,7 +229,7 @@ def get_live() -> dict:
         presence = {
             "linked": True,
             "watch": None if w is None else {"age": round(time.time() - w["seen"], 1), "gps": w["gps"],
-                                             "bat": w["bat"], "hr": w.get("hr"), "state": w["state"]},
+                                             "bat": w["bat"], "hr": w.get("hr"), "steps": w.get("steps"), "state": w["state"]},
             "pendingStart": bool(live["start_at"]) and time.time() - live["start_at"] < 30,
         }
         s = live["session"]
@@ -308,6 +309,78 @@ def list_walks(uid: str) -> list:
     return walks
 
 
+# ---- leaderboard (same rules as the cloud relay: see cloud/src/index.js) -------------------------------
+TZ_OFFSET = 7 * 3600  # the leaderboard month is a Thailand month: it resets on the 1st at 00:00 (UTC+7)
+
+
+def month_start(t: float, plus: int = 0) -> int:
+    d = datetime.datetime.fromtimestamp(t + TZ_OFFSET, datetime.timezone.utc)
+    m = d.month - 1 + plus
+    return int(datetime.datetime(d.year + m // 12, m % 12 + 1, 1, tzinfo=datetime.timezone.utc).timestamp() - TZ_OFFSET)
+
+
+def clean_text(v, n: int) -> str:
+    return " ".join(str(v or "").split())[:n]
+
+
+def get_profile(uid: str) -> dict:
+    return load_accounts().get("profiles", {}).get(uid) or {"name": "", "country": "", "district": "", "club": ""}
+
+
+def save_profile(uid: str, b: dict):
+    country = str(b.get("country") or "")
+    prof = {"name": clean_text(b.get("name"), 24),
+            "country": country.upper() if re.fullmatch(r"[A-Za-z]{2}", country) else "",
+            "district": clean_text(b.get("district"), 40), "club": clean_text(b.get("club"), 40)}
+    if not prof["name"]:
+        return 400, {"error": "name required"}
+    with acc_lock:
+        a = load_accounts()
+        a.setdefault("profiles", {})[uid] = prof
+        save_accounts(a)
+    return 200, prof
+
+
+def leaderboard(uid: str, scope: str, email: str):
+    scope = scope if scope in ("world", "country", "district", "club") else "world"
+    a = load_accounts()
+    profs = a.get("profiles", {})
+    me = profs.get(uid) or {}
+    listed = bool(me.get("name"))
+    if scope != "world" and not listed:
+        return {"scope": scope, "needs": "profile", "rows": []}
+    if scope != "world" and not me.get(scope):
+        return {"scope": scope, "needs": scope, "rows": []}
+    now = int(time.time())
+    since = month_start(now)
+
+    def norm(t):
+        return " ".join(str(t or "").lower().split())
+
+    def same(p):
+        if not p.get("name"):
+            return False
+        if scope == "country":
+            return p.get("country") == me.get("country")
+        if scope == "district":
+            return p.get("country") == me.get("country") and norm(p.get("district")) == norm(me.get("district"))
+        if scope == "club":
+            return norm(p.get("club")) == norm(me.get("club"))
+        return True
+
+    def today_metres(u: str) -> int:
+        return sum(int(w.get("distance") or 0) for w in list_walks(u) if int(w.get("start") or 0) >= since)
+
+    rows = [{"u": u, "name": p["name"], "m": today_metres(u)} for u, p in profs.items() if same(p)]
+    if not any(r["u"] == uid for r in rows):  # you always see yourself, even before you set a name
+        rows.append({"u": uid, "name": email.split("@")[0] or "ฉัน", "m": today_metres(uid)})
+    rows.sort(key=lambda r: (-r["m"], r["u"]))
+    ranked = [{"rank": i + 1, "name": r["name"], "km": r["m"] // 100 / 10, "me": r["u"] == uid, "avatar": None}
+              for i, r in enumerate(rows)]
+    return {"scope": scope, "label": "" if scope == "world" else me.get(scope), "count": len(ranked), "rows": ranked[:50],
+            "me": next((r for r in ranked if r["me"]), None), "listed": listed, "resets": month_start(now, 1)}
+
+
 # ---- HTTP ----------------------------------------------------------------------------------------
 class DualStackServer(ThreadingHTTPServer):
     """Listens on IPv4 and IPv6 at once. Windows resolves "localhost" to IPv6 (::1) first;
@@ -372,7 +445,7 @@ class Handler(BaseHTTPRequestHandler):
         if path in pages:
             with open(os.path.join(WEB_DIR, pages[path]), "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
-        img = re.fullmatch(r"/img/([a-z0-9-]+)\.(webp|png|svg)", path)
+        img = re.fullmatch(r"/img/([a-z0-9/-]+)\.(webp|png|svg)", path)   # no dots, so no ".." either
         if img:  # mascot images (docs/img)
             p = os.path.join(WEB_DIR, "img", f"{img.group(1)}.{img.group(2)}")
             if os.path.exists(p):
@@ -392,6 +465,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, get_live() if is_owner else {"watch": None, "linked": False})
         if path == "/api/walks":
             return self._send(200, list_walks(s["uid"]))
+        if path == "/api/profile":
+            return self._send(200, get_profile(s["uid"]))
+        if path == "/api/leaderboard":
+            return self._send(200, leaderboard(s["uid"], query.get("scope", ""), s["email"]))
         m = re.fullmatch(r"/api/walks/(\d+)", path)
         if m:
             p = walk_path(s["uid"], "phone" if query.get("src") == "phone" else "garmin", int(m.group(1)))
@@ -457,6 +534,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True})
         if path == "/api/walks":
             return self._send(*save_phone_walk(s["uid"], body))
+        if path == "/api/profile":
+            return self._send(*save_profile(s["uid"], body))
         if path == "/api/control":  # website start / pause / resume / stop buttons
             if owner() != s["uid"]:
                 return self._send(403, {"error": "not your watch"})

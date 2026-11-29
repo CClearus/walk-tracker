@@ -11,6 +11,7 @@ class WalkView extends WatchUi.View {
     private var _by as Number = 0;
     private var _bw as Number = 0;
     private var _bh as Number = 0;
+    private var _panda as BitmapResource? = null;   // the mascot's face for the coach line
 
     function initialize(session as Session) {
         View.initialize();
@@ -23,7 +24,7 @@ class WalkView extends WatchUi.View {
         _bw = w * 42 / 100;
         _bh = h * 14 / 100;
         _bx = (w - _bw) / 2;
-        _by = h * 74 / 100;
+        _by = h * 76 / 100;
     }
 
     // 0 = nothing, 1 = main button, 2 = STOP (only exists while paused). Generous touch area.
@@ -42,104 +43,130 @@ class WalkView extends WatchUi.View {
         return (x >= _bx - 20 && x <= _bx + _bw + 20) ? 1 : 0;
     }
 
+    // Colours: black ground, lime for anything active, quiet greys for labels
+    private const LIME = 0xA6E85F;
+    private const TRACK = 0x16261B;   // ring track / dividers
+    private const GREY = 0x8A9A8C;
+    private const RED = 0xE5484D;
+    private const AMBER = 0xE0B341;
+
     function onUpdate(dc as Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
+        var cy = h / 2;
         var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var lj = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
+        var st = _s.state;
 
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
 
-        // Two status lights: GPS (red searching / yellow weak / green good) and Web (green = the
-        // server answered through the phone recently, red = no phone / no internet)
-        var q = _s.gpsQuality;
-        var gpsColor = Graphics.COLOR_RED;
-        if (q >= Position.QUALITY_USABLE) {
-            gpsColor = Graphics.COLOR_GREEN;
-        } else if (q >= Position.QUALITY_POOR) {
-            gpsColor = Graphics.COLOR_YELLOW;
+        // Edge ring: a thin dark track; during a run a lime arc fills it once per km
+        var rr = w / 2 - 5;
+        dc.setPenWidth(5);
+        dc.setColor(TRACK, Graphics.COLOR_TRANSPARENT);
+        dc.drawCircle(cx, cy, rr);
+        if (st == STATE_RECORDING || st == STATE_PAUSED) {
+            var frac = (_s.track.distance.toNumber() % 1000) / 1000.0;
+            if (frac > 0.005) {
+                dc.setColor(st == STATE_PAUSED ? GREY : LIME, Graphics.COLOR_TRANSPARENT);
+                dc.drawArc(cx, cy, rr, Graphics.ARC_CLOCKWISE, 90, 90 - frac * 360);
+            }
         }
+        dc.setPenWidth(1);
+
+        // Status: two small dots, GPS and WEB (lime ok, amber weak, red missing)
+        var q = _s.gpsQuality;
+        var gpsColor = q >= Position.QUALITY_USABLE ? LIME : (q >= Position.QUALITY_POOR ? AMBER : RED);
         var ly = h * 15 / 100;
-        var lj = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.setColor(gpsColor, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx - 78, ly, 6);
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - 66, ly, Graphics.FONT_XTINY, "GPS", lj);
-        dc.setColor(_s.online() ? Graphics.COLOR_GREEN : Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx + 14, ly, 6);
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx + 26, ly, Graphics.FONT_XTINY, "Web", lj);
+        dc.fillCircle(cx - 62, ly, 4);
+        dc.setColor(GREY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx - 53, ly, Graphics.FONT_XTINY, "GPS", lj);
+        dc.setColor(_s.online() ? LIME : RED, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx + 12, ly, 4);
+        dc.setColor(GREY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx + 21, ly, Graphics.FONT_XTINY, "WEB", lj);
 
-        // Stopwatch
+        // Time
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 28 / 100, Graphics.FONT_NUMBER_MEDIUM, formatTime(_s.elapsedMs / 1000), c);
+        dc.drawText(cx, h * 30 / 100, Graphics.FONT_NUMBER_MEDIUM, formatTime(_s.elapsedMs / 1000), c);
 
-        // Distance
-        var km = _s.track.distance / 1000.0;
-        dc.setColor(0x8FD19E, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 42 / 100, Graphics.FONT_MEDIUM, km.format("%.2f") + " km", c);
+        // Distance: lime number, grey unit, centred together
+        var kmText = (_s.track.distance / 1000.0).format("%.2f");
+        var nw = dc.getTextWidthInPixels(kmText, Graphics.FONT_MEDIUM);
+        var uw = dc.getTextWidthInPixels(" km", Graphics.FONT_XTINY);
+        var dx = cx - (nw + uw) / 2;
+        var dy = h * 44 / 100;
+        dc.setColor(LIME, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(dx, dy, Graphics.FONT_MEDIUM, kmText, lj);
+        dc.setColor(GREY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(dx + nw, dy + 4, Graphics.FONT_XTINY, " km", lj);
 
-        // Heart rate and today's steps, icon + number, like the watch's own screens
-        var ry = h * 52 / 100;
-        drawHeart(dc, cx - 84, ry);
+        // Heart rate | steps: two quiet columns with a hairline between
+        var ry = h * 57 / 100;
+        var lh = dc.getFontHeight(Graphics.FONT_XTINY);
+        var vh = dc.getFontHeight(Graphics.FONT_SMALL);
         var hr = _s.hrNow;
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx - 70, ry, Graphics.FONT_SMALL, hr != null ? hr.toString() : "--", lj);
-        drawSteps(dc, cx + 10, ry);
         var steps = _s.steps();
-        dc.drawText(cx + 26, ry, Graphics.FONT_SMALL, steps != null ? steps.toString() : "--", lj);
+        dc.setColor(TRACK, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(cx, ry - vh / 2, 1, vh / 2 + lh + 2);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx - 56, ry, Graphics.FONT_SMALL, hr != null ? hr.toString() : "--", c);
+        dc.drawText(cx + 56, ry, Graphics.FONT_SMALL, steps != null ? steps.toString() : "--", c);
+        dc.setColor(GREY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx - 56, ry + vh / 2 + lh / 2 - 2, Graphics.FONT_XTINY, "BPM", c);
+        dc.drawText(cx + 56, ry + vh / 2 + lh / 2 - 2, Graphics.FONT_XTINY, "STEPS", c);
 
-        // A problem to explain takes the line; otherwise the heart-rate bars (last 2 minutes)
+        // Something to fix (no GPS, no phone, upload failed) gets one grey line; otherwise nothing
         var problem = statusText();
         if (problem != null) {
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, h * 63 / 100, Graphics.FONT_XTINY, problem, c);
-        } else {
-            drawHrBars(dc, cx, h * 57 / 100, h * 69 / 100);
+            dc.setColor(GREY, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, h * 71 / 100, Graphics.FONT_XTINY, problem, c);
         }
 
-        // Buttons (colours match the website: green go, peach stop)
-        var st = _s.state;
+        // Buttons: lime START, lime-outlined STOP; while paused a lime resume and an outlined stop
         if (st == STATE_PAUSED) {
-            // Two round icon buttons, like the website: green play (resume), peach square (stop)
             var r = _bh * 55 / 100;
             var y = _by + _bh / 2;
             var lx = cx - r - 12;
             var rx = cx + r + 12;
-            dc.setColor(0x2E7D4F, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(LIME, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(lx, y, r);
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
             dc.fillPolygon([[lx - r / 3 + 2, y - r / 2], [lx - r / 3 + 2, y + r / 2], [lx + r / 2 + 2, y]]);
-            dc.setColor(0xDBA383, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(rx, y, r);
+            dc.setColor(LIME, Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(3);
+            dc.drawCircle(rx, y, r - 1);
+            dc.setPenWidth(1);
             var sq = r * 2 / 5;
-            dc.setColor(0x1F3B2C, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(rx - sq, y - sq, sq * 2, sq * 2, 4);
+            dc.fillRoundedRectangle(rx - sq, y - sq, sq * 2, sq * 2, 3);
             return;
         }
-        var label = "START";
-        var color = 0x2E7D4F;
-        var textColor = Graphics.COLOR_WHITE;
         if (st == STATE_RECORDING) {
-            label = "STOP";
-            color = 0xDBA383;
-            textColor = 0x1F3B2C;
+            drawButton(dc, "STOP", LIME, true);
         } else if (st == STATE_SENDING) {
-            label = "...";
-            color = Graphics.COLOR_DK_GRAY;
+            drawButton(dc, "...", GREY, true);
         } else if (st == STATE_FAILED) {
-            label = "RETRY";
-            color = 0xE08A00;
+            drawButton(dc, "RETRY", AMBER, true);
+        } else {
+            drawButton(dc, "START", LIME, false);
         }
-        drawButton(dc, _bx, _bw, label, color, textColor);
     }
 
-    private function drawButton(dc as Dc, x as Number, w as Number, label as String, color as Number, textColor as Number) as Void {
+    // A pill: filled (black text) or outlined (text in the outline colour)
+    private function drawButton(dc as Dc, label as String, color as Number, outline as Boolean) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(x, _by, w, _bh, _bh / 2);
-        dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + w / 2, _by + _bh / 2, Graphics.FONT_SMALL, label,
+        if (outline) {
+            dc.setPenWidth(3);
+            dc.drawRoundedRectangle(_bx + 1, _by + 1, _bw - 2, _bh - 2, _bh / 2);
+            dc.setPenWidth(1);
+        } else {
+            dc.fillRoundedRectangle(_bx, _by, _bw, _bh, _bh / 2);
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        }
+        dc.drawText(_bx + _bw / 2, _by + _bh / 2, Graphics.FONT_SMALL, label,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -158,35 +185,42 @@ class WalkView extends WatchUi.View {
         dc.fillEllipse(x + 4, y - 3, 3, 6);
     }
 
-    // Heart-rate bars: rounded, olive, the newest one bright lime (same look as the website)
-    private function drawHrBars(dc as Dc, cx as Number, top as Number, bottom as Number) as Void {
-        var bars = _s.hrBars;
-        var n = 8;
-        var bw = 14;
-        var gap = 8;
-        var x0 = cx - (n * bw + (n - 1) * gap) / 2;
-        var lo = 999;
-        var hi = 0;
-        for (var i = 0; i < bars.size(); i++) {
-            if (bars[i] < lo) { lo = bars[i]; }
-            if (bars[i] > hi) { hi = bars[i]; }
+    // Panda coach (hidden for now: onUpdate doesn't call it; load Rez.Drawables.Panda in onLayout to bring it back)
+    private function drawCoach(dc as Dc, cx as Number, y as Number) as Void {
+        var msg = statusText();
+        var warn = msg != null;
+        if (msg == null) {
+            msg = coachText();
         }
-        lo -= 12;
-        var span = hi - lo > 0 ? hi - lo : 1;
-        var room = bottom - top;
-        var empty = n - bars.size();
-        for (var i = 0; i < n; i++) {
-            var x = x0 + i * (bw + gap);
-            if (i < empty) {
-                dc.setColor(0x26331C, Graphics.COLOR_TRANSPARENT);   // no data yet
-                dc.fillRoundedRectangle(x, bottom - bw, bw, bw, bw / 2);
-                continue;
+        var tw = dc.getTextWidthInPixels(msg, Graphics.FONT_XTINY);
+        var panda = _panda;
+        var pw = panda != null ? panda.getWidth() : 0;
+        var x = cx - (pw + 8 + tw) / 2;
+        if (panda != null) {
+            dc.drawBitmap(x, y - panda.getHeight() / 2, panda);
+        }
+        dc.setColor(warn ? Graphics.COLOR_LT_GRAY : 0xC6F55A, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x + pw + 8, y, Graphics.FONT_XTINY, msg, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // What the panda says when nothing needs fixing: cheers before, during and after a run
+    private function coachText() as String {
+        var st = _s.state;
+        var t = System.getTimer() / 1000;
+        if (st == STATE_RECORDING) {
+            var at = _s.milestoneAt;
+            if (at != null && System.getTimer() - at >= 0 && System.getTimer() - at < 10000) {
+                return _s.milestoneKm + " km! Panda's proud!";
             }
-            var v = bars[i - empty];
-            var bh = bw + (v - lo) * (room - bw) / span;
-            dc.setColor(i == n - 1 ? 0xC6F55A : 0x6E8F3A, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(x, bottom - bh, bw, bh, bw / 2);
+            var run = ["You're doing great!", "Panda runs with you", "Keep that pace!"];
+            return run[(t / 10) % run.size()];
+        } else if (st == STATE_PAUSED) {
+            return "Catch your breath...";
+        } else if (st == STATE_SENT) {
+            return "Great run! See you soon";
         }
+        var idle = ["Let's run together!", "Panda's ready. You?", "One more run today?"];
+        return idle[(t / 6) % idle.size()];
     }
 
     // A line explaining what is going on, or null when all is well (the bars show instead)
@@ -199,7 +233,7 @@ class WalkView extends WatchUi.View {
         } else if (st == STATE_SENDING) {
             return "Sending " + (_s.sentChunks + 1) + "/" + _s.totalChunks;
         } else if (st == STATE_SENT) {
-            return "Saved, memory freed";
+            return null;
         } else if (st == STATE_FAILED) {
             return netProblem(_s.errorCode) + " - RETRY";
         }

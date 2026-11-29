@@ -1,5 +1,5 @@
 <resources>
-    <string id="AppName">Walk Tracker</string>
+    <string id="AppName">RUNO</string>
     <string id="ServerUrlTitle">Server URL</string>
     <string id="ServerUrlPrompt">https://walk-tracker.….workers.dev (or a tunnel.bat address)</string>
     <string id="ApiKeyTitle">Key</string>

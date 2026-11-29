@@ -4,6 +4,12 @@ main = "src/index.js"
 compatibility_date = "2025-06-01"
 workers_dev = true
 
+# Quest calendar LLM (OpenRouter). The key itself is a secret:  npx wrangler secret put OPENROUTER_API_KEY
+[vars]
+# fast and cheap (about $0.0001 per plan); the second one is used if the first is slow, down or answers badly
+OPENROUTER_MODEL = "openai/gpt-4.1-nano"
+OPENROUTER_FALLBACK = "openai/gpt-4o-mini"
+
 [[durable_objects.bindings]]
 name = "RELAY"
 class_name = "Relay"

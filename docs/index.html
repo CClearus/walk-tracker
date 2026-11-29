@@ -94,6 +94,11 @@
   .hrbox .pulse { position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--off); }
   .hrbox.on .pulse { background: var(--green); animation: beat var(--beat, 1s) ease-out infinite; }
   .hrbox.off b { color: var(--off); }
+  /* today's steps from the watch, mirroring the heart-rate box on the other side of the start button */
+  .stepbox { left: auto; right: 6px; padding-top: 6px; }
+  .stepbox b { font-size: 22px; }   /* step counts are wider than a heart rate */
+  .stepbox .feet { position: absolute; top: 7px; right: 7px; width: 12px; height: 12px; fill: var(--green); }
+  .stepbox.off .feet { fill: var(--off); }
   .hrbox:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   @keyframes beat { 0% { transform: scale(1); opacity: 1; } 18% { transform: scale(1.7); opacity: .55; } 40%, 100% { transform: scale(1); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .hrbox.on .pulse { animation: none; } }
@@ -310,21 +315,20 @@
   #summary.enter > :nth-child(5) { animation-delay: .18s; }
 
   /* ===== Home (main menu, user's "Home" mockup) ===== */
-  #homeView, #tabView { position: fixed; inset: 0; z-index: 12; overflow-y: auto; background: var(--pale); color: var(--ink);
+  #homeView, #tabView, #questView, #clubView { position: fixed; inset: 0; z-index: 12; overflow-y: auto; background: var(--pale); color: var(--ink);
     padding: calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + var(--nav-h) + 18px); }
   .hm { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
-  .hm-head { display: flex; align-items: center; justify-content: space-between; }
-  .hm-head h1 { margin: 0; font-size: 24px; font-weight: 700; font-style: italic; }
   .hm-bell { width: 42px; height: 42px; display: grid; place-items: center; color: var(--green-deep); border-radius: 12px; }
-  .hm-hero { position: relative; flex: none; height: clamp(170px, 100dvh - 520px, 290px); border-radius: var(--card-r); overflow: hidden;
+  .hm-pet { flex: none; display: flex; flex-direction: column; border-radius: var(--card-r); overflow: hidden;
+    box-shadow: 0 1px 2px rgba(29, 51, 38, .10), 0 6px 16px rgba(29, 51, 38, .07); }
+  .hm-hero { position: relative; flex: none; height: clamp(160px, 100dvh - 560px, 280px); overflow: hidden;
     background:
       radial-gradient(circle at 12% 92%, #9fc96e 0 17%, transparent 17.5%),
       radial-gradient(circle at 30% 100%, #b5d886 0 20%, transparent 20.5%),
       radial-gradient(circle at 88% 90%, #93c062 0 22%, transparent 22.5%),
       radial-gradient(circle at 70% 104%, #aad27b 0 21%, transparent 21.5%),
       radial-gradient(ellipse at 50% 120%, #c9e3a2 0 45%, transparent 45.5%),
-      linear-gradient(180deg, #eef7e1 0%, #dcedc2 100%);
-    box-shadow: 0 1px 2px rgba(29, 51, 38, .10), 0 6px 16px rgba(29, 51, 38, .07); }
+      linear-gradient(180deg, #eef7e1 0%, #dcedc2 100%); }
   .hm-hero img { position: absolute; left: 50%; bottom: 6px; height: 72%; width: auto; transform: translateX(-46%); }
   .hm-bubble { position: absolute; top: 12px; left: 50%; transform: translateX(-50%) rotate(-2deg); z-index: 1; padding: 7px 16px;
     border-radius: 16px; background: #fffdf1; border: 2px solid #5b3a24; text-align: center;
@@ -332,12 +336,7 @@
   .hm-bubble::after { content: ""; position: absolute; left: 34%; bottom: -9px; width: 14px; height: 14px; background: #fffdf1;
     border-right: 2px solid #5b3a24; border-bottom: 2px solid #5b3a24; transform: rotate(45deg); }
   .hm-card { flex: none; padding: 14px 16px; border-radius: var(--card-r); background: #fff; box-shadow: 0 1px 2px rgba(29, 51, 38, .10), 0 6px 16px rgba(29, 51, 38, .07); }
-  .hm-total { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .hm-total span, .hm-week-t { font-size: 12.5px; color: var(--muted); }
-  .hm-total b { display: block; font: 700 32px/1.05 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--ink); }
-  .hm-rank { display: flex; align-items: center; gap: 8px; text-align: right; }
-  .hm-rank svg { width: 46px; height: 50px; flex: none; }
-  .hm-rank b { font-family: "Chakra Petch", sans-serif; font-size: 22px; line-height: 1.1; }
+  .hm-week-t { font-size: 12.5px; color: var(--muted); }
   /* this week: a dark green card, rounded pill bars, olive past days, bright lime today (user's reference) */
   .hm-week { background: var(--green-deep); color: #e8f2df; }
   .hm-week .hm-week-t { color: rgba(232, 242, 223, .7); }
@@ -350,6 +349,48 @@
   .hm-bar.today i { background: linear-gradient(180deg, #d3ff6b 0%, #a7e33f 100%); box-shadow: 0 0 12px rgba(190, 245, 90, .35); }
   .hm-bar small { font-size: 10.5px; color: rgba(232, 242, 223, .55); line-height: 1; }
   .hm-bar.today small { color: #d3ff6b; font-weight: 700; }
+  /* activity chart: smooth line in the route-trail greens, last period as a dotted blue ghost line */
+  /* white card like the others; only the plot itself is the dark green panel */
+  #actCard { padding: 14px 14px 12px; background: #fff; color: var(--ink); }
+  .ac-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .ac-sum { display: flex; flex-direction: column; min-width: 0; }
+  .ac-t { font-size: 12px; color: var(--muted); }
+  .ac-total { font-size: 13px; color: var(--muted); line-height: 1.1; }
+  .ac-total b { font: 700 30px/1 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--ink); }
+  .ac-delta { margin-top: 3px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .ac-delta b { font-weight: 700; color: #2e7d4f; }
+  .ac-delta b.down { color: #b5472f; }
+  .ac-seg { display: flex; padding: 3px; border-radius: 10px; background: var(--green-soft); flex: none; }
+  .ac-seg button { padding: 5px 9px; border-radius: 8px; font-size: 12px; color: var(--muted); }
+  .ac-seg button[aria-selected="true"] { background: var(--green-deep); color: #fff; font-weight: 700; }
+  .ac-nav { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 2px; }
+  .ac-label { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .ac-arrow { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; color: var(--green-deep); background: var(--green-soft); }
+  .ac-arrow[disabled] { opacity: .3; }
+  .ac-chart { position: relative; height: 176px; margin-top: 6px; border-radius: 12px; background: var(--green-deep); touch-action: pan-y; user-select: none; }
+  .ac-chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .ac-chart .grid { stroke: rgba(232, 242, 223, .12); stroke-width: 1; }
+  .ac-chart .tick { font: 500 10px "Chakra Petch", sans-serif; fill: rgba(232, 242, 223, .55); }
+  .ac-chart .now { fill: none; stroke: url(#acGrad); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .ac-chart .now.draw { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: acDraw .7s cubic-bezier(.4, 0, .2, 1) forwards; }
+  @keyframes acDraw { to { stroke-dashoffset: 0; } }
+  .ac-chart .area { fill: url(#acFill); }
+  .ac-chart .prev { fill: none; stroke: #5a9be6; stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; opacity: .9; }
+  .ac-chart .cross { stroke: rgba(232, 242, 223, .45); stroke-width: 1; }
+  .ac-chart .dot-now { fill: #a6e85f; stroke: #21503a; stroke-width: 2.5; }
+  .ac-chart .dot-prev { fill: #5a9be6; stroke: #21503a; stroke-width: 2.5; }
+  .ac-chart .head { fill: #a6e85f; }
+  .ac-tip { position: absolute; top: -4px; transform: translateX(-50%); padding: 4px 8px; border-radius: 8px; background: #e8f2df;
+    color: var(--green-deep); font: 600 11.5px/1.35 "Chakra Petch", sans-serif; white-space: nowrap; pointer-events: none; text-align: center; }
+  .ac-tip small { display: block; font-weight: 500; color: #3f6f9f; }
+  .ac-foot { display: flex; align-items: center; gap: 14px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .ac-lg, .ac-cmp { display: inline-flex; align-items: center; gap: 6px; }
+  .ac-cmp { color: inherit; padding: 3px 0; }
+  .ac-cmp[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+  .lg-now { width: 16px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #68b437, #a6e85f); }
+  .lg-prev { width: 16px; height: 0; border-top: 2px dotted #5a9be6; }
+  .ac-seg button:focus-visible, .ac-arrow:focus-visible, .ac-cmp:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .ac-chart .now.draw { animation: none; stroke-dashoffset: 0; } }
   .hm-go { margin-top: auto; flex: none; }
   #tabView .hm { align-items: center; justify-content: center; text-align: center; }
   #tabView img { width: 150px; height: auto; }
@@ -366,6 +407,535 @@
   #nav button[aria-current="page"] { color: var(--green-deep); font-weight: 700; }
   #nav button:focus-visible, .hm-bell:focus-visible { outline: 2px solid var(--green); outline-offset: -4px; }
 
+  /* ===== Rank screen ===== */
+  /* the mascot's status plate, joined to the hero. Top: the month's rank and km (distance). Bottom: the lifetime level and its XP bar (experience) */
+  .hm-xp { display: block; width: 100%; padding: 12px 14px 12px 14px; text-align: left; color: #e8f2df; background: var(--green-deep); border-top: 3px solid #93c062; }
+  .hm-xp:active { background: #1b4330; }
+  .hm-xp:focus-visible { outline: 2px solid #d3ff6b; outline-offset: -4px; }
+  .xp-top { display: flex; align-items: center; gap: 10px; }
+  .xp-rk { flex: 1; min-width: 0; display: block; }
+  .xp-lbl { display: block; font-size: 12px; color: rgba(232, 242, 223, .72); }
+  .xp-rk b { display: block; font: 700 21px/1.15 "Chakra Petch", sans-serif; color: #fff; }
+  .xp-km { text-align: right; }
+  .xp-km b { display: block; font: 700 30px/1.05 "Barlow Condensed", "Chakra Petch", sans-serif; color: #d3ff6b; }
+  .xp-lv { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(232, 242, 223, .16); }
+  .xp-chip { flex: none; min-width: 52px; padding: 5px 8px 4px; border-radius: 8px; text-align: center; background: #d3ff6b; color: var(--green-deep); font: 700 19px/1 "Barlow Condensed", "Chakra Petch", sans-serif; letter-spacing: .3px; }
+  .xp-side { flex: 1; min-width: 0; display: block; }
+  .xp-bar { position: relative; display: block; height: 12px; border-radius: 99px; background: rgba(232, 242, 223, .16); --p: 0; }
+  .xp-bar i { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); border-radius: 99px; transform-origin: left; background: linear-gradient(90deg, #8fb83f, #d3ff6b); }
+  .xp-bar u { position: absolute; top: 50%; left: calc(var(--p) * 100%); width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #d3ff6b; border: 3px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+  .xp-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; color: rgba(232, 242, 223, .72); }
+  .xp-foot .num { color: #e8f2df; font-weight: 600; }
+  .xp-chev { color: rgba(232, 242, 223, .6); flex: none; }
+  .xp-badge svg { display: block; width: 44px; height: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+  #rankView { position: fixed; inset: 0; z-index: 14; overflow-y: auto; background: var(--pale); color: var(--ink);
+    padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 24px); }
+  .rk { max-width: 480px; margin: 0 auto; }
+  .rk-head { display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; margin-bottom: 10px; }
+  .rk-head h1 { margin: 0; text-align: center; font-size: 20px; font-weight: 700; grid-column: 2; }
+  .rk-back { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; color: var(--green-deep); grid-column: 1; grid-row: 1; }
+  .rk-back:focus-visible { outline: 2px solid var(--green); }
+  .rk-card { padding: 18px 20px 20px; border-radius: 22px; background: var(--cream); text-align: center;
+    box-shadow: 0 1px 2px rgba(29, 51, 38, .10), 0 10px 24px rgba(29, 51, 38, .12); }
+  .rk-hero svg { display: block; margin: 0 auto; width: min(42vw, 170px); height: auto; filter: drop-shadow(0 8px 10px rgba(29, 51, 38, .22)); }
+  .rk-lbl { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .rk-km { font: 700 34px/1.2 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--ink); }
+  .rk-bar { position: relative; height: 12px; margin-top: 10px; border-radius: 999px; background: #d9e4c4; overflow: hidden; }
+  .rk-bar i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px; background: linear-gradient(90deg, #8fb83f, #b5d84e);
+    transition: width .7s cubic-bezier(.2, .8, .2, 1); }
+  .rk-pct { margin-top: 4px; text-align: right; font-size: 11px; color: #6f9a22; font-weight: 600; }
+  .rk-next { margin-top: 6px; font-size: 18px; font-weight: 700; color: var(--green-deep); }
+  .rk-sum { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 4px 0; font-size: 13px; color: var(--muted); }
+  .rk-sum b { font: 700 22px/1 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--ink); }
+  .rk-reset { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(33, 80, 58, .08);
+    font-size: 12.5px; color: var(--green-deep); }
+  .rk-reset b { font: 700 15px/1 "Barlow Condensed", "Chakra Petch", sans-serif; letter-spacing: .3px; font-variant-numeric: tabular-nums; }
+  .lb { margin-top: 22px; }
+  .lb-head { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 10px; }
+  .lb-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+  .lb-edit { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--green); background: var(--green-soft); }
+  .lb-tabs { display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px; border-radius: 999px; background: var(--green-soft); }
+  .lb-tabs button { padding: 8px 4px; border-radius: 999px; font-size: 13px; color: var(--muted); transition: background .2s, color .2s; }
+  .lb-tabs button[aria-selected="true"] { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 2px 6px rgba(29, 51, 38, .12); }
+  .lb-edit:focus-visible, .lb-tabs button:focus-visible, .lb-msg button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .lb-sub { min-height: 18px; margin: 10px 6px 6px; font-size: 12.5px; color: var(--muted); }
+  .lb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .lb-row { display: grid; grid-template-columns: 22px 26px 46px 1fr auto; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; border-radius: 14px; background: #fff;
+    box-shadow: 0 1px 2px rgba(29, 51, 38, .08); }
+  .lb-row.me { background: #f1f8d9; outline: 2px solid #8fb83f; }
+  .lb-pos { text-align: center; font: 700 17px/1 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--muted); }
+  .lb-row:nth-child(1) .lb-pos { color: #b8860b; font-size: 21px; }
+  .lb-row:nth-child(2) .lb-pos { color: #7d8884; font-size: 20px; }
+  .lb-row:nth-child(3) .lb-pos { color: #a3622f; font-size: 19px; }
+  .lb-tier svg { display: block; width: 24px; height: auto; }
+  .lb-frame { display: block; width: 46px; height: 46px; padding: 2.5px; border-radius: 50%; background: var(--ring, #d3dfc0); box-shadow: 0 1px 3px rgba(29, 51, 38, .25); }
+  .lb-av { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 30%;
+    background: #f3f7ea; color: var(--green-deep); font-weight: 700; font-size: 17px; border: 2px solid #fff; }
+  .lb-name { min-width: 0; display: block; line-height: 1.25; }
+  .lb-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 600; }
+  .lb-name small { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .lb-km { font: 700 19px/1 "Barlow Condensed", "Chakra Petch", sans-serif; white-space: nowrap; }
+  .lb-km small { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .lb-gap { text-align: center; color: var(--muted); line-height: .6; }
+  .lb-msg { padding: 22px 12px; border-radius: 14px; background: rgba(255, 255, 255, .6); text-align: center; font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .lb-hint { margin-top: 8px; padding: 10px 12px; font-size: 12.5px; }
+  .lb-msg button { margin-top: 10px; padding: 8px 18px; border-radius: 999px; background: var(--green-deep); color: #fff; font-weight: 600; font-size: 14px; }
+  .pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pf-wide { grid-column: 1 / -1; }
+  .pf-grid .st-label, #pfForm .st-label { display: block; margin-bottom: 6px; }
+  .pf-note { margin: 10px 2px 2px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  #pfForm .au-err { margin: 0 0 8px; }
+  .pf-clubline { padding: 11px 14px; border-radius: 10px; background: #f3f7ea; font-size: 14px; color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .rk-bar i { transition: none; } }
+
+  /* ===== First-run quiz ===== */
+  #onboard { position: fixed; inset: 0; z-index: 28; overflow-y: auto; color: var(--ink); background: var(--pale); }
+  .ob { min-height: 100%; max-width: 400px; margin: 0 auto; display: flex; flex-direction: column;
+    padding: calc(env(safe-area-inset-top) + 12px) 22px calc(env(safe-area-inset-bottom) + 20px); }
+  .ob-top { display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; gap: 6px; }
+  .ob-back { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; color: var(--green-deep); }
+  .ob-off { visibility: hidden; pointer-events: none; }
+  .ob-skip { justify-self: end; padding: 8px 4px; font-size: 13.5px; color: var(--muted); }
+  .ob-back:focus-visible, .ob-skip:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  /* the progress is a race course: kilometre boards 1K to 5K, the one you are on lit lime */
+  .ob-km { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; align-items: center; position: relative; }
+  .ob-km::before { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; height: 2px; background: #cfdcbc; transform: translateY(-50%); }
+  .ob-km li { position: relative; min-width: 30px; padding: 3px 6px 2px; border-radius: 5px; text-align: center; background: #e3edd1; color: #8aa28f;
+    font: 700 13px/1 "Barlow Condensed", "Chakra Petch", sans-serif; letter-spacing: .3px; transition: background .25s, color .25s, transform .25s; }
+  .ob-km li.done { background: var(--green-deep); color: #e6efd9; }
+  .ob-km li.now { background: #c3de67; color: var(--green-deep); transform: translateY(-2px) scale(1.12); box-shadow: 0 3px 0 rgba(33, 80, 58, .25); }
+  .ob-body { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 10px 0 18px; animation: obIn .32s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes obIn { from { opacity: 0; transform: translateX(var(--dir, 22px)); } to { opacity: 1; transform: none; } }
+  .ob-h { margin: 8px 0 4px; text-align: center; font-size: 23px; line-height: 1.3; font-weight: 700; font-style: italic; }
+  .ob-sub { margin: 0 0 12px; text-align: center; font-size: 13.5px; color: var(--muted); }
+  .ob-panda { display: block; height: clamp(120px, 24dvh, 190px); width: auto; margin: 4px auto 6px; }
+  .ob-l { display: block; margin: 14px 2px 6px; font-size: 13.5px; font-weight: 600; }
+  .ob-foot { padding-top: 14px; }
+  .ob-foot .au-err { margin: 0 0 8px; text-align: center; }
+  .ob-foot .au-btn { display: block; }
+
+  /* question 2: the panda runs along the rail to how far you can run */
+  .ob-read { text-align: center; margin-top: 8px; }
+  .ob-read b { display: block; font: 700 54px/1 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--green-deep); }
+  .ob-read span { font-size: 13.5px; color: var(--muted); }
+  .ob-track { position: relative; height: 170px; margin: 26px 34px 0; }
+  .ob-rail { position: absolute; left: 0; right: 0; bottom: 56px; height: 8px; border-radius: 99px; background: #d4e0bd; }
+  .ob-rail i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p) / 3 * 100%); border-radius: 99px; background: linear-gradient(90deg, #8fb83f, #c3de67); transition: width .3s cubic-bezier(.2, .8, .2, 1); }
+  .ob-rail b { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; border: 3px solid #b9cca0; }
+  .ob-rail b.on { border-color: var(--green-deep); }
+  .ob-runner { position: absolute; bottom: 52px; left: calc(var(--p) / 3 * 100%); width: 104px; transform: translateX(-50%); transition: left .3s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+  .ob-stops { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; }
+  .ob-stops span { position: absolute; top: 0; transform: translateX(-50%); font-size: 12.5px; color: var(--muted); white-space: nowrap; text-align: center; line-height: 1.25; transition: color .2s; }
+  .ob-stops span.on { color: var(--ink); font-weight: 700; }
+  .ob-range { position: absolute; left: -17px; bottom: 30px; width: calc(100% + 34px); height: 110px; margin: 0; opacity: 0; cursor: pointer; }
+  .ob-range::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 110px; }
+  .ob-range::-moz-range-thumb { width: 34px; height: 110px; border: 0; }
+  .ob-track:has(.ob-range:focus-visible) .ob-rail { outline: 2px solid var(--green); outline-offset: 5px; }
+
+  /* question 3: the days you can run are stepping stones on the trail */
+  .ob-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 34px -6px 0; }
+  .ob-day { position: relative; aspect-ratio: 1; border-radius: 50%; background: #fff; border: 2px solid #cfdcbc; color: var(--ink); font-weight: 600; font-size: 14px;
+    display: grid; place-items: center; transform: translateY(var(--y)) rotate(var(--r)); transition: background .2s, border-color .2s, transform .2s; box-shadow: 0 2px 0 #cfdcbc; }
+  .ob-day[aria-pressed="true"] { background: #c3de67; border-color: var(--green-deep); box-shadow: 0 2px 0 var(--green-deep); transform: translateY(calc(var(--y) + 2px)) rotate(var(--r)); }
+  .ob-day:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .ob-day svg { display: none; position: absolute; right: -3px; top: -7px; width: 15px; height: 15px; fill: var(--green-deep); transform: rotate(18deg); }
+  .ob-day[aria-pressed="true"] svg { display: block; }
+  .ob-trail { margin-top: -2px; height: 14px; }
+  .ob-week { text-align: center; margin-top: 26px; font-size: 14px; color: var(--muted); }
+  .ob-week b { font: 700 40px/1 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--green-deep); margin: 0 4px; }
+
+  /* question 4: the panda asks in a bubble, you answer in yours */
+  .ob-say { display: flex; align-items: flex-end; gap: 10px; margin-top: 6px; }
+  .ob-say img { width: 78px; height: auto; flex: none; }
+  .ob-bub { position: relative; flex: 1; margin: 0 0 14px; padding: 10px 14px; border-radius: 16px; background: #fffdf1; border: 2px solid #5b3a24;
+    font: 700 16px/1.45 "Mali", "Chakra Petch", sans-serif; color: var(--green-deep); }
+  .ob-bub::before { content: ""; position: absolute; left: -9px; bottom: 14px; width: 14px; height: 14px; background: #fffdf1; border-left: 2px solid #5b3a24; border-bottom: 2px solid #5b3a24; transform: rotate(45deg); }
+  .ob-replies { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; margin-top: 14px; }
+  .ob-reply { max-width: 88%; padding: 12px 16px; border-radius: 20px 20px 5px 20px; text-align: left; font-size: 15px; line-height: 1.4; background: #fff; color: var(--ink);
+    box-shadow: 0 1px 2px rgba(29, 51, 38, .12); transition: background .2s, color .2s, transform .2s; }
+  .ob-reply[aria-pressed="true"] { background: var(--green-deep); color: #eef3d9; transform: translateX(-4px); }
+  .ob-reply:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+  /* question 5: a trail signpost, one board per goal */
+  .ob-post { position: relative; display: flex; flex-direction: column; gap: 9px; margin-top: 8px; padding-left: 20px; }
+  .ob-post::before { content: ""; position: absolute; left: 4px; top: -6px; bottom: -10px; width: 9px; border-radius: 5px; background: #5b3a24; }
+  .ob-board { display: block; width: var(--w); padding: 13px 30px 13px 16px; text-align: left; font-size: 15.5px; font-weight: 600; color: #eef3d9; background: var(--green-deep);
+    clip-path: polygon(0 0, calc(100% - 17px) 0, 100% 50%, calc(100% - 17px) 100%, 0 100%); transform: translateX(var(--x, 0)) rotate(var(--r)); transition: background .2s, color .2s, transform .25s; }
+  .ob-board[aria-pressed="true"] { background: #c3de67; color: var(--green-deep); transform: translateX(calc(var(--x, 0px) + 12px)) rotate(0); }
+  .ob-board:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+
+  /* result */
+  .ob-fin { display: block; width: min(60vw, 230px); height: auto; margin: 6px auto 0; animation: obHop .7s cubic-bezier(.3, 1.6, .5, 1) both .15s; }
+  @keyframes obHop { from { transform: translateY(30px) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+  .ob-kind { margin: 8px 0 0; text-align: center; font: 700 15px/1 "Barlow Condensed", "Chakra Petch", sans-serif; letter-spacing: .6px; color: #6f9a22; }
+  .ob-card { margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(29, 51, 38, .10), 0 6px 16px rgba(29, 51, 38, .07); font-size: 14.5px; line-height: 1.6; }
+  .ob-card b { color: var(--green-deep); }
+  @media (prefers-reduced-motion: reduce) { .ob-body, .ob-fin { animation: none; } .ob-runner, .ob-rail i { transition: none; } }
+
+  /* ===== Intro video and the home entrance ===== */
+  #intro { position: fixed; inset: 0; z-index: 40; background: #0c1f15; transition: opacity .45s ease; }
+  #intro.out { opacity: 0; pointer-events: none; }
+  #introVid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0c1f15; }
+  .in-skip, .in-snd { position: absolute; top: calc(env(safe-area-inset-top) + 14px); height: 44px; border-radius: 999px; color: #f3f7ea;
+    background: rgba(12, 31, 21, .55); border: 1px solid rgba(243, 247, 234, .28); backdrop-filter: blur(6px); }
+  .in-skip { right: 14px; min-width: 76px; padding: 0 20px; font-size: 15px; font-weight: 600; }
+  .in-snd { left: 14px; width: 44px; display: grid; place-items: center; }
+  .in-snd .off, .in-snd[aria-pressed="true"] .off { display: none; }
+  .in-snd:not([aria-pressed="true"]) .on { display: none; }
+  .in-snd:not([aria-pressed="true"]) .off { display: block; }
+  .in-skip:focus-visible, .in-snd:focus-visible { outline: 2px solid #c3de67; outline-offset: 3px; }
+  .in-route { position: absolute; left: 22px; right: 22px; bottom: calc(env(safe-area-inset-bottom) + 22px); height: 4px; border-radius: 99px; background: rgba(243, 247, 234, .22); }
+  .in-route i { position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); border-radius: 99px; background: linear-gradient(90deg, #4f8a4e, #c3de67); }
+  .in-route b { position: absolute; top: 50%; left: calc(var(--p, 0) * 100%); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #c3de67; border: 3px solid #fff; }
+  #intro { --p: 0; }
+
+  /* ===== Quests: progress bars, the daily streak card (Home) and the quest cards ===== */
+  .pb { position: relative; display: block; height: 10px; border-radius: 99px; background: #e3ecd3; --p: 0; }
+  .pb i { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); border-radius: 99px; background: linear-gradient(90deg, #8fb83f, #c3de67); transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+  .pb u { position: absolute; top: 50%; left: calc(var(--p) * 100%); width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #c3de67; border: 3px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: left .6s cubic-bezier(.2, .8, .2, 1); }
+  .dk .pb, .pb.dk { background: rgba(232, 242, 223, .16); }
+  .dk .pb i, .pb.dk i { background: linear-gradient(90deg, #8fb83f, #d3ff6b); }
+  .dk .pb u, .pb.dk u { background: #d3ff6b; }
+  .xp-pill { flex: none; padding: 3px 10px; border-radius: 999px; background: #d3ff6b; color: var(--green-deep); font: 700 13px/1.3 "Chakra Petch", sans-serif; }
+  .dots { display: inline-flex; gap: 5px; align-items: center; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: #dfe8cf; }
+  .dots i.on { background: #4f8a1e; }
+  .dots i.now { box-shadow: 0 0 0 2px var(--ink); }
+  .dk .dots i { background: rgba(232, 242, 223, .2); }
+  .dk .dots i.on { background: #d3ff6b; }
+  .dk .dots i.now { box-shadow: 0 0 0 2px #fff; }
+  .flame { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 7px; border-radius: 999px; background: #fff1e4; color: #b4530f; font-size: 12.5px; font-weight: 600; }
+  .flame svg { width: 15px; height: 15px; fill: #f08a3c; }
+  .flame b { font: 700 17px/1 "Barlow Condensed", "Chakra Petch", sans-serif; }
+  .dk .flame { background: rgba(240, 138, 60, .2); color: #ffd2ad; }
+  /* Home: the streak. A warm cream card (green is the frame, the flame is the colour). Loss aversion (a flame about to go out, hours left),
+     a quest to save it, a week of flames, and the next reward getting closer */
+  .hm-st { position: relative; flex: none; padding: 16px 16px 14px; border-radius: 22px; color: var(--ink); overflow: hidden;
+    background: radial-gradient(120% 95% at 0% 0%, var(--fg, rgba(240, 138, 60, .2)), rgba(255, 249, 238, 0) 62%), #fff9ee;
+    box-shadow: 0 1px 2px rgba(29, 51, 38, .10), 0 6px 16px rgba(29, 51, 38, .08); }
+  .hm-st.cold { background: #fbfaf5; }
+  .hm-st.risk { box-shadow: inset 0 0 0 2px rgba(240, 138, 60, .6), 0 6px 16px rgba(29, 51, 38, .08); }
+  .hm-st.lit { box-shadow: inset 0 0 0 2px rgba(111, 154, 34, .6), 0 6px 16px rgba(29, 51, 38, .08); }
+  .st-link { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 5px 11px; border-radius: 999px; background: rgba(33, 80, 58, .08); color: var(--green-deep); font-size: 12.5px; font-weight: 700; }
+  .st-link:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .st-top { display: flex; align-items: center; gap: 12px; }
+  .st-flame { position: relative; flex: none; width: 78px; height: 98px; transform: scale(var(--fs, 1)); transform-origin: 50% 100%; }
+  .st-flame .f1 { fill: var(--f1, #f08a3c); } .st-flame .f2 { fill: var(--f2, #ffb347); } .st-flame .f3 { fill: var(--f3, #fff3c4); }
+  .st-flame svg { display: block; width: 100%; height: 100%; transform-origin: 50% 92%; }
+  .hm-st.lit .st-flame svg { animation: flick 1.7s ease-in-out infinite; }
+  .hm-st.risk .st-flame svg { animation: flick .85s ease-in-out infinite; }
+  .hm-st.cold .st-flame svg { filter: grayscale(1); opacity: .4; }
+  @keyframes flick { 0%, 100% { transform: scale(1) rotate(-1.5deg); } 50% { transform: scale(1.05, 1.09) rotate(1.5deg); } }
+  /* 365 days and up: the flame cycles through every colour and throws sparks */
+  .hm-st.legend .st-flame svg { animation: flick 1.7s ease-in-out infinite, hue 5s linear infinite; }
+  @keyframes hue { to { filter: hue-rotate(360deg); } }
+  .hm-st.legend .st-flame::before, .hm-st.legend .st-flame::after { content: ""; position: absolute; width: 12px; height: 12px; background: #f5b800; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: twinkle 1.8s ease-in-out infinite; }
+  .hm-st.legend .st-flame::before { left: -6px; top: 18px; }
+  .hm-st.legend .st-flame::after { right: -4px; top: 4px; width: 9px; height: 9px; animation-delay: .7s; }
+  @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1.1); } }
+  .st-main { flex: 1; min-width: 0; padding-right: 4px; }
+  .st-tier { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 4px; padding: 2px 10px 2px 8px; border-radius: 999px; background: rgba(33, 80, 58, .07); color: var(--ink); font-size: 12px; font-weight: 700; }
+  .st-tier::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--f1, #b9c5ae); }
+  .hm-st.cold .st-tier::before { background: #b9c5ae; }
+  .st-num { display: flex; align-items: baseline; gap: 8px; }
+  .st-num b { font: 700 74px/.86 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--f1, #f08a3c); letter-spacing: -1px; }
+  .st-num.big b { font-size: 60px; }
+  .hm-st.cold .st-num b { color: #b7bfb3; }
+  .st-num span { font-size: 17px; font-weight: 700; color: var(--ink); }
+  .st-msg { margin: 9px 0 0; font-size: 13px; line-height: 1.4; color: #4b5d51; }
+  .hm-st.risk .st-msg { color: #b4530f; font-weight: 600; }
+  .st-quest { margin-top: 14px; padding-top: 13px; border-top: 1px solid rgba(29, 51, 38, .1); }
+  .st-qrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .dq-title { font-size: 16.5px; font-weight: 700; color: var(--ink); }
+  .st-xp { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--green-deep); color: #d3ff6b; font: 700 13px/1.3 "Chakra Petch", sans-serif; }
+  .st-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 8px; font-size: 12.5px; color: #7b8a7f; }
+  .st-foot .num { font-weight: 600; color: var(--ink); }
+  .st-reset.hot { color: #d9531e; font-weight: 700; }
+  .hm-st .pb { background: rgba(29, 51, 38, .09); }
+  .hm-st .pb i { background: linear-gradient(90deg, var(--f1, #f08a3c), var(--f2, #ffb347)); }
+  .hm-st .pb u { background: var(--f2, #ffb347); border-color: #fff9ee; }
+  .hm-st.cold .pb i { background: #b9c5ae; } .hm-st.cold .pb u { background: #b9c5ae; }
+  .st-week { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 14px; }
+  .sk { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: #8a9a8e; }
+  .sk i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(29, 51, 38, .06); }
+  .sk i svg { width: 17px; height: 17px; fill: rgba(29, 51, 38, .2); }
+  .sk.on i { background: #fff; box-shadow: inset 0 0 0 2px var(--f1, #f08a3c); }
+  .sk.on i svg { fill: var(--f1, #f08a3c); }
+  .sk.now { color: var(--ink); font-weight: 700; }
+  .sk.now i { box-shadow: 0 0 0 2px var(--ink); }
+  .sk.now.on i { box-shadow: inset 0 0 0 2px var(--f1, #f08a3c), 0 0 0 2px var(--ink); }
+  .st-next { margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(29, 51, 38, .1); }
+  .st-next .st-foot { margin: 0 0 8px; color: #4b5d51; }
+  .st-next .st-foot .num { color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .hm-st .st-flame svg, .hm-st .st-flame::before, .hm-st .st-flame::after { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .pb i, .pb u { transition: none; } }
+
+  /* ===== Quests: one dark hero (today) with a white sheet sliding up over it (the week) ===== */
+  .qv { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  /* the coloured top bar, shared by Home and Quests */
+  .tb { position: relative; margin: calc(-1 * (env(safe-area-inset-top) + 18px)) -18px 2px;
+    padding: calc(env(safe-area-inset-top) + 8px) 18px 9px; background: #cfe3a3; color: var(--green-deep); border-radius: 0; overflow: hidden;
+    border-bottom: 1px solid rgba(33, 80, 58, .14); }
+  .tb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .tb h1 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 700; font-style: italic; color: var(--green-deep); }
+  .tb-sub { display: block; font-size: 12px; line-height: 1.3; color: rgba(33, 80, 58, .72); }
+  .tb .hm-bell { color: var(--green-deep); width: 36px; height: 36px; margin-right: -8px; }
+  .qv-lv { display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 3px; border-radius: 999px; background: var(--green-deep); color: rgba(232, 242, 223, .9); font-size: 12.5px; white-space: nowrap; }
+  .qv-lv b { padding: 3px 9px 2px; border-radius: 999px; background: #d3ff6b; color: var(--green-deep); font: 700 15px/1 "Barlow Condensed", "Chakra Petch", sans-serif; letter-spacing: .3px; }
+  /* the plan form */
+  #planDlg { overflow-y: auto; }
+  #planDlg .st-sec:last-child { position: sticky; bottom: 0; background: #fff; box-shadow: 0 -8px 12px -6px rgba(29, 51, 38, .08); }
+  #plLevel button, #plTime button { font-size: 12.5px; padding: 8px 2px; white-space: nowrap; }
+  .pl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pl-chip { padding: 8px 14px; border-radius: 999px; background: var(--green-soft); color: var(--ink); font-size: 13.5px; font-weight: 500; }
+  .pl-chip[aria-checked="true"] { background: var(--green-deep); color: #d3ff6b; font-weight: 600; }
+  .pl-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .pl-d { aspect-ratio: 1; border-radius: 50%; background: var(--green-soft); font-weight: 600; font-size: 14px; color: var(--muted); }
+  .pl-d[aria-pressed="true"] { background: #c3de67; color: var(--green-deep); box-shadow: 0 0 0 2px var(--green-deep); }
+  .pl-custom { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .pl-custom .au-field { width: 92px; height: 40px; padding: 0 12px; text-align: center; }
+  .pl-custom span { color: var(--ink); font-weight: 600; }
+  .pl-chip:focus-visible, .pl-d:focus-visible, .seg button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .seg button[aria-checked="true"] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 2px 6px rgba(29, 51, 38, .12); }
+  .qv-stack { position: relative; }
+  .qx-daily { position: relative; padding: 16px 16px 46px; border-radius: 26px 26px 0 0; background: var(--green-deep); color: #e8f2df; }
+  .qx-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .qx-hd > span:first-child { font-size: 13px; color: rgba(232, 242, 223, .72); }
+  .qx-main { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+  .ring { position: relative; flex: none; width: 108px; height: 108px; }
+  .ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .ring .rt { fill: none; stroke: rgba(232, 242, 223, .16); }
+  .ring .rp { fill: none; stroke: #d3ff6b; stroke-linecap: round; transition: stroke-dasharray .7s cubic-bezier(.2, .8, .2, 1); }
+  .ring .rd { fill: #d3ff6b; stroke: #fff; stroke-width: 3; }
+  .ring-c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1; }
+  .ring-c b { font: 700 30px/1 "Barlow Condensed", "Chakra Petch", sans-serif; color: #fff; }
+  .ring-c small { display: block; margin-top: 3px; font-size: 11.5px; color: rgba(232, 242, 223, .72); }
+  .ring.sm { width: 46px; height: 46px; }
+  .ring.sm .ring-c b { font-size: 13px; color: var(--ink); }
+  .ring.sm .rt { stroke: #e3ecd3; }
+  .ring.sm .rp { stroke: #8fb83f; }
+  .ring.sm .rd { fill: #8fb83f; stroke-width: 4; }
+  .ring.sm.done .rp { stroke: var(--green-deep); }
+  .ring.sm.done .ring-c { color: #d3ff6b; }
+  .ring.sm.done .ring-c svg { width: 20px; height: 20px; }
+  .ring.sm.done::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--green-deep); }
+  .ring.sm.done .ring-c { z-index: 1; }
+  .ring.sm.done .ring-c b { color: #d3ff6b; }
+  .qx-t { flex: 1; min-width: 0; }
+  .qx-title { display: block; font-size: 22px; line-height: 1.22; font-weight: 700; color: #fff; }
+  .qx-xp { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .qx-week { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(232, 242, 223, .14); }
+  .qwd { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: rgba(232, 242, 223, .6); }
+  .qwd i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(232, 242, 223, .14); }
+  .qwd i svg { width: 12px; height: 12px; }
+  .qwd.on i { background: #d3ff6b; color: var(--green-deep); }
+  .qwd.now { color: #fff; font-weight: 700; }
+  .qwd.now i { box-shadow: 0 0 0 2px var(--green-deep), 0 0 0 4px #fff; }
+  .qv-sheet { position: relative; margin-top: -28px; padding: 6px 16px 14px; border-radius: 28px 28px 22px 22px; background: #fff; box-shadow: 0 8px 22px rgba(29, 51, 38, .07); }
+  .qs { padding: 14px 0 16px; }
+  .qs + .qs { border-top: 1px solid #edf1e4; }
+  .qs-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .qs-h b { font-size: 16px; }
+  .qs-h span { font-size: 12.5px; color: var(--muted); }
+  .qr { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 12px; padding: 10px 0; }
+  .qr + .qr { border-top: 1px solid #f1f4ea; }
+  .qr-t { min-width: 0; }
+  .qr-t b { display: block; font-size: 15.5px; line-height: 1.3; }
+  .qr-t span { font-size: 12.5px; color: var(--muted); }
+  .qr.done .qr-t b { color: var(--muted); }
+  .xp-pill { flex: none; padding: 3px 10px; border-radius: 999px; background: #d3ff6b; color: var(--green-deep); font: 700 13px/1.3 "Chakra Petch", sans-serif; }
+  .qr .xp-pill { background: var(--green-deep); color: #d3ff6b; }
+  .qr.done .xp-pill { background: #e3ecd3; color: #4f8a1e; }
+  .qp-sum { display: flex; align-items: flex-end; gap: 22px; margin: 8px 0 12px; }
+  .qv-lbl { display: block; font-size: 12px; color: var(--muted); }
+  .qp-sum b { font: 700 30px/1.02 "Barlow Condensed", "Chakra Petch", sans-serif; }
+  .qp-sum b.done { color: #4f8a1e; }
+  .qv-adj { margin-left: auto; flex: none; padding: 9px 15px; border-radius: 999px; background: var(--green-deep); color: #d3ff6b; font-weight: 700; font-size: 13px; }
+  .qv-adj[disabled] { opacity: .55; }
+  .qv-adj:focus-visible, .qv-quiz:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .qv-src { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .qv-quiz { display: block; margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: var(--green-soft); color: var(--green); font-weight: 600; font-size: 13.5px; text-align: left; }
+  /* the month: this week is the lit band, every other week is greyed out */
+  .qc { margin-top: 16px; }
+  .qc-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px 10px; }
+  .qc-head b { font-size: 17px; font-style: italic; }
+  .qc-head span { font-size: 12px; color: var(--muted); }
+  .qc-dow, .qc-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .qc-dow span { text-align: center; font-size: 12px; color: var(--muted); padding-bottom: 6px; }
+  .qc-grid { display: flex; flex-direction: column; gap: 2px; }
+  .qc-row { position: relative; padding: 3px 0; }
+  .qc-row.now { padding: 5px 0; }
+  .qc-row.now::before { content: ""; position: absolute; inset: 0 -3px; border-radius: 999px; background: #e7edda; transform-origin: left; }
+  .qc-c { position: relative; z-index: 1; justify-self: center; width: 100%; max-width: 44px; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; line-height: 1;
+    background: var(--f, #f3f5ee); color: #1d3326; }
+  .qc-c b { font: 700 15px/1 "Chakra Petch", sans-serif; }
+  .qc-c small { display: block; margin-top: 2px; font: 600 9.5px/1 "Barlow Condensed", "Chakra Petch", sans-serif; letter-spacing: .2px; opacity: .72; }
+  button.qc-c { cursor: pointer; transition: transform .15s; }
+  button.qc-c:active { transform: scale(.94); }
+  button.qc-c:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .qc-c.off { max-width: 34px; background: #f3f5ee; color: #bcc4b6; }
+  .qc-c.off b { font-size: 13px; font-weight: 500; }
+  .qc-c.off.ran::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #9db78f; }
+  .qc-c.done { background: #21503a; color: #d3ff6b; }
+  .qc-c.today { background: #111a14; color: #fff; box-shadow: 0 0 0 3px var(--f, #f3f5ee); }
+  .qc-c.today.done { background: #21503a; color: #d3ff6b; box-shadow: 0 0 0 3px #111a14; }
+  .qc-c.sel:not(.today) { box-shadow: 0 0 0 2.5px var(--ink); }
+  .qc-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 8px; margin-top: 10px; padding: 10px 2px 0; border-top: 1px solid #edf1e4; font-size: 11.5px; color: #5d6e63; }
+  .qc-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .qc-legend i { width: 11px; height: 11px; border-radius: 50%; background: var(--f); box-shadow: inset 0 0 0 1px rgba(29, 51, 38, .12); }
+  /* the selected day, inside the same sheet */
+  .qd { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; margin-top: 12px; padding: 14px 0 0; border-top: 1px solid #edf1e4; }
+  .qd-o { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--f); font: 700 22px/1 "Barlow Condensed", "Chakra Petch", sans-serif; color: #1d3326; }
+  .qd.ran .qd-o { background: #21503a; color: #d3ff6b; }
+  .qd-day { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .qd-chip { padding: 1px 8px; border-radius: 999px; background: var(--ink); color: #d3ff6b; font-size: 11px; font-weight: 700; }
+  .qd-t { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+  .qd-t b { font-size: 18px; }
+  .qd-n { margin-top: 3px; font-size: 13px; line-height: 1.45; color: #4b5d51; }
+  .qd-e { display: flex; gap: 3px; margin-top: 7px; }
+  .qd-e u { width: 16px; height: 5px; border-radius: 3px; background: #e3ecd3; }
+  .qd-e u.on { background: var(--c); }
+  .qd-r { text-align: right; white-space: nowrap; }
+  .qd-r b { display: block; font: 700 28px/1 "Barlow Condensed", "Chakra Petch", sans-serif; }
+  .qd-r b small { font: 600 13px/1 "Chakra Petch", sans-serif; color: var(--muted); }
+  .qd.ran .qd-r b, .qd.ran .qd-r b small { color: #4f8a1e; }
+  .qd.miss .qd-r b { color: #9aa79a; }
+  @media (prefers-reduced-motion: reduce) { .ring .rp { transition: none; } }
+
+  /* no scrollbars on the app's own screens (they still scroll) */
+  #homeView, #tabView, #questView, #clubView, #rankView, #onboard, #auth, #summary, #planDlg, #profileDlg, #settings, .history { scrollbar-width: none; -ms-overflow-style: none; }
+  #clubView::-webkit-scrollbar, #homeView::-webkit-scrollbar, #tabView::-webkit-scrollbar, #questView::-webkit-scrollbar, #rankView::-webkit-scrollbar, #onboard::-webkit-scrollbar, #auth::-webkit-scrollbar,
+  #summary::-webkit-scrollbar, #planDlg::-webkit-scrollbar, #profileDlg::-webkit-scrollbar, #settings::-webkit-scrollbar, .history::-webkit-scrollbar { display: none; }
+
+  /* ===== Club ===== */
+  .crest { display: inline-grid; place-items: center; flex: none; border-radius: 30%; background: var(--c, #2f8f4e); color: #fff; font: 700 15px/1 "Barlow Condensed", "Chakra Petch", sans-serif; letter-spacing: .5px; }
+  .cl-hero { padding: 16px 16px 14px; border-radius: 24px; background: var(--c); color: #fff; box-shadow: 0 1px 2px rgba(29, 51, 38, .12), 0 8px 20px rgba(29, 51, 38, .12); }
+  .cl-hd { display: flex; align-items: center; gap: 12px; }
+  .cl-hero .crest { background: #fff; color: var(--c); }
+  .cl-hd > div { flex: 1; min-width: 0; }
+  .cl-hd b { display: block; font-size: 21px; line-height: 1.2; }
+  .cl-hd span { font-size: 12.5px; opacity: .86; }
+  .cl-sw { flex: none; padding: 7px 13px; border-radius: 999px; background: rgba(255, 255, 255, .2); color: #fff; font-size: 13px; font-weight: 700; }
+  .cl-stats { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .cl-stats span { display: block; font-size: 12px; opacity: .8; }
+  .cl-stats b { font: 700 34px/1.02 "Barlow Condensed", "Chakra Petch", sans-serif; }
+  .cl-stats small { font: 600 13px/1 "Chakra Petch", sans-serif; opacity: .85; }
+  .cl-gap { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .25); font-size: 13px; }
+  .cl-bar { position: relative; height: 10px; margin-top: 8px; border-radius: 99px; background: rgba(255, 255, 255, .25); }
+  .cl-bar i { position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); border-radius: 99px; background: #fff; transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+  .cl-leave { display: block; margin-top: 10px; font-size: 12.5px; color: rgba(255, 255, 255, .8); text-decoration: underline; text-underline-offset: 3px; }
+  .cl-empty { padding: 18px 16px 18px; border-radius: 24px; background: #fff; text-align: center; box-shadow: 0 1px 2px rgba(29, 51, 38, .08), 0 6px 16px rgba(29, 51, 38, .06); }
+  .cl-empty img { width: 96px; height: auto; }
+  .cl-empty h2 { margin: 6px 0 4px; font-size: 20px; font-style: italic; }
+  .cl-empty p { margin: 0 0 14px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+  .cl-cta { width: 100%; height: 48px; border-radius: 14px; background: var(--green-deep); color: #d3ff6b; font-size: 15px; font-weight: 700; }
+  .cl-cta:focus-visible, .cl-sw:focus-visible, .cl-leave:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .cl-card { padding: 14px 14px 8px; border-radius: 22px; background: #fff; box-shadow: 0 1px 2px rgba(29, 51, 38, .08), 0 6px 16px rgba(29, 51, 38, .06); }
+  .cl-ch { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 6px; }
+  .cl-ch b { font-size: 16px; }
+  .cl-ch span { font-size: 12.5px; color: var(--muted); }
+  .cl-row { display: grid; grid-template-columns: 24px 40px 1fr auto; align-items: center; gap: 10px; padding: 9px 4px; }
+  .cl-row + .cl-row { border-top: 1px solid #f1f4ea; }
+  .cl-row.me { margin: 0 -8px; padding: 9px 12px 9px 12px; border-radius: 14px; background: #f1f8d9; border-top-color: transparent; }
+  .cl-row.me + .cl-row { border-top-color: transparent; }
+  .cl-pos { text-align: center; font: 700 17px/1 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--muted); }
+  .cl-row:nth-child(2) .cl-pos { color: #b8860b; } .cl-row:nth-child(3) .cl-pos { color: #7d8884; } .cl-row:nth-child(4) .cl-pos { color: #a3622f; }
+  .cl-n { min-width: 0; line-height: 1.25; }
+  .cl-n b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
+  .cl-n small { display: block; font-size: 11.5px; color: var(--muted); }
+  .cl-km { font: 700 20px/1 "Barlow Condensed", "Chakra Petch", sans-serif; white-space: nowrap; }
+  .cl-km small { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .cl-seg { display: flex; padding: 3px; border-radius: 999px; background: var(--green-soft); }
+  .cl-seg button { flex: 1; padding: 8px 6px; border-radius: 999px; font-size: 13.5px; color: var(--muted); transition: background .2s, color .2s; }
+  .cl-seg button[aria-selected="true"] { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 2px 6px rgba(29, 51, 38, .12); }
+  .cl-seg button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .cl-av { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--green-soft); color: var(--green-deep); font-weight: 700; font-size: 15px; border: 2px solid #d3dfc0; }
+  .cl-row.run { grid-template-columns: 24px 40px 1fr auto; }
+  /* the group chat */
+  .cl-chat { display: flex; flex-direction: column; gap: 8px; min-height: 220px; padding: 4px 0 6px; }
+  .cl-none { margin: auto; padding: 40px 10px; text-align: center; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+  .cm { display: flex; }
+  .cm.me { justify-content: flex-end; }
+  .cm-b { max-width: 82%; padding: 8px 12px 6px; border-radius: 16px 16px 16px 5px; background: #fff; box-shadow: 0 1px 2px rgba(29, 51, 38, .08); }
+  .cm.me .cm-b { border-radius: 16px 16px 5px 16px; background: var(--green-deep); color: #eef6e0; }
+  .cm-n { display: block; margin-bottom: 1px; font-size: 12px; font-weight: 700; color: var(--c, var(--green)); }
+  .cm-n i { font-style: normal; font-weight: 600; font-size: 10.5px; color: var(--muted); margin-left: 4px; }
+  .cm-b p { margin: 0; font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cm-b time { display: block; margin-top: 2px; text-align: right; font-size: 10.5px; opacity: .55; }
+  .cl-send { position: sticky; bottom: 0;           /* sticky offsets count from the content box, which already ends above the bottom bar */ display: flex; gap: 8px; margin-top: 8px; padding: 8px; border-radius: 999px; background: #fff; box-shadow: 0 4px 14px rgba(29, 51, 38, .16); }
+  .cl-send .au-field { flex: 1; height: 42px; border: 0; background: transparent; box-shadow: none; padding: 0 12px; }
+  .cl-send .au-field:focus { box-shadow: none; }
+  .cl-send button { flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--c, var(--green-deep)); color: #fff; display: grid; place-items: center; }
+  .cl-send button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  /* header pill: plain text, even padding */
+  .qv-lv.cl-rs { padding: 5px 12px; }
+  /* no club yet: the panda card sits in the middle of the page */
+  #clBody { display: flex; flex-direction: column; gap: 12px; }          /* even spacing between the club card, the tabs and what's under them */
+  #clBody.cl-solo { display: flex; flex-direction: column; justify-content: center;
+    min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--nav-h) - 72px); }
+  /* find a club + the club page: full pages inside the Club tab */
+  #cfPage, #cdPage { position: fixed; inset: 0; z-index: 14; overflow-y: auto; background: var(--pale); color: var(--ink); scrollbar-width: none;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+  #cdPage { z-index: 15; }
+  #cfPage::-webkit-scrollbar, #cdPage::-webkit-scrollbar { display: none; }
+  #cfPage[hidden], #cdPage[hidden] { display: none; }
+  .cp { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .cp-head { display: flex; align-items: center; gap: 4px; margin-left: -10px; min-height: 44px; }
+  .cp-head h1 { margin: 0; font-size: 22px; font-style: italic; }
+  .cp-back { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); }
+  .cp-search { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border-radius: 12px; background: #fff; color: var(--muted);
+    box-shadow: 0 1px 2px rgba(29, 51, 38, .1), 0 4px 12px rgba(29, 51, 38, .06); }
+  .cp-search:focus-within { box-shadow: 0 0 0 2px var(--green); }
+  .cp-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; color: var(--ink); }
+  .cp-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cp-chips button { padding: 7px 14px; border-radius: 999px; background: #fff; font-size: 13.5px; color: var(--ink); box-shadow: 0 1px 2px rgba(29, 51, 38, .08); }
+  .cp-chips button[aria-checked="true"] { background: var(--green-deep); color: #d3ff6b; font-weight: 600; }
+  .cp-sort { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
+  .cp-sort .cl-seg { flex: 1; }
+  .cp-list { display: flex; flex-direction: column; gap: 14px; }
+  .cp-credit { margin: 2px 0 0; text-align: center; font-size: 11px; color: var(--muted); }
+  .cp-back:focus-visible, .cp-chips button:focus-visible, .cc-open:focus-visible, .cc-join:focus-visible, .cd-tabs button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  /* the big club card */
+  .cc { border-radius: var(--card-r); background: #fff; overflow: hidden; animation: lvIn .45s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 60ms);
+    box-shadow: 0 1px 2px rgba(29, 51, 38, .1), 0 8px 20px rgba(29, 51, 38, .08); }
+  .cc-open { display: block; width: 100%; text-align: left; }
+  .cc-img { position: relative; aspect-ratio: 16 / 9; background: var(--c) center / cover no-repeat; }
+  .cc-pill { position: absolute; left: 12px; bottom: 10px; padding: 5px 12px; border-radius: 999px; background: #fff; color: var(--c); font-size: 13px; font-weight: 700; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+  .cc-rank { position: absolute; right: 12px; top: 12px; padding: 4px 10px; border-radius: 999px; background: var(--green-deep); color: #d3ff6b; font: 700 15px/1 "Barlow Condensed", "Chakra Petch", sans-serif; }
+  .cc-b { padding: 12px 16px 0; }
+  .cc-b h3 { margin: 0; font-size: 19px; line-height: 1.25; }
+  .cc-en { margin: 1px 0 0; font-size: 12.5px; color: var(--muted); }
+  .cc-d { margin: 8px 0 0; font-size: 13.5px; line-height: 1.5; color: #4a5c4f; }
+  .cc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; padding: 12px 0 2px; border-top: 1px solid #eef2e6; }
+  .cc-stats b { display: block; font: 700 25px/1.05 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--ink); }
+  .cc-stats span { font-size: 11.5px; color: var(--muted); }
+  .cc-join { display: block; width: calc(100% - 32px); height: 46px; margin: 12px 16px 16px; border-radius: 12px; background: var(--green-deep); color: #d3ff6b; font-size: 15px; font-weight: 700; }
+  .cc-join.on { background: #e8f2d6; color: #3d7a1c; }
+  .cp-none { padding: 40px 10px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.6; }
+  /* the club's own page */
+  .cd-hero { position: relative; aspect-ratio: 16 / 9; border-radius: var(--card-r); background: var(--c) center / cover no-repeat; box-shadow: 0 1px 2px rgba(29, 51, 38, .1), 0 8px 20px rgba(29, 51, 38, .08); }
+  .cd-hero .cc-pill { bottom: 12px; }
+  .cd-h1 { margin: 6px 0 0; font-size: 26px; font-style: italic; line-height: 1.2; }
+  .cd-sub { margin: 0; font-size: 14px; color: var(--muted); }
+  .cd-desc { margin: 0; font-size: 15px; line-height: 1.55; }
+  .cd-tabs { display: flex; gap: 10px; }
+  .cd-tabs button { flex: 1; height: 42px; border-radius: 999px; background: #fff; border: 1.5px solid var(--green-deep); font-size: 14px; font-weight: 600; color: var(--green-deep); }
+  .cd-tabs button[aria-selected="true"] { background: var(--green-deep); color: #d3ff6b; }
+  .cd-card { padding: 16px; border-radius: var(--card-r); background: #fff; box-shadow: 0 1px 2px rgba(29, 51, 38, .1), 0 6px 16px rgba(29, 51, 38, .07); }
+  .cd-today { font-size: 15px; color: var(--muted); }
+  .cd-today b { font: 700 34px/1 "Barlow Condensed", "Chakra Petch", sans-serif; color: var(--ink); margin-left: 4px; }
+  .cd-faces { display: flex; align-items: center; margin-top: 12px; }
+  .cd-faces .cl-av { margin-left: -8px; background: #e3ecd3; }
+  .cd-faces .cl-av:first-child { margin-left: 0; }
+  .cd-more { margin-left: 8px; padding: 6px 11px; border-radius: 999px; background: #e8ece3; font-size: 13px; font-weight: 700; color: #5b6b60; }
+  .cd-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #eef2e6; }
+  .cd-stats b { display: block; font: 700 26px/1.05 "Barlow Condensed", "Chakra Petch", sans-serif; }
+  .cd-stats span { font-size: 11.5px; color: var(--muted); }
+  .cd-lock { text-align: center; color: var(--muted); font-size: 14px; line-height: 1.6; padding: 14px 4px; }
+  .cd-credit { margin: 0; text-align: center; font-size: 11px; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .cc { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .cl-bar i { transition: none; } }
+
   /* map style choice in Settings */
   .seg { display: flex; padding: 3px; border-radius: 999px; background: var(--green-soft); }
   .seg button { flex: 1; padding: 7px 10px; border-radius: 999px; font-size: 13px; color: var(--muted); transition: background .2s, color .2s; }
@@ -374,9 +944,9 @@
 
   /* ===== Settings (⚙ top-right) ===== */
   #gear { position: fixed; top: calc(env(safe-area-inset-top) + 26px); right: 26px; }
-  #settings { width: min(100% - 32px, 400px); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: 24px;
+  #settings, #profileDlg, #planDlg { width: min(100% - 32px, 400px); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: 24px;
     background: var(--card); color: var(--ink); box-shadow: 0 20px 50px rgba(29, 51, 38, .25); font-family: inherit; }
-  #settings::backdrop { background: rgba(29, 51, 38, .35); }
+  #settings::backdrop, #profileDlg::backdrop, #planDlg::backdrop { background: rgba(29, 51, 38, .35); }
   .st-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 6px 22px; }
   .st-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
   .st-close { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
@@ -442,35 +1012,230 @@
 <!-- Home (main menu) -->
 <section id="homeView" hidden>
   <div class="hm">
-    <header class="hm-head">
-      <h1 id="hmHello">สวัสดี, นักวิ่ง!</h1>
-      <button class="hm-bell" id="hmBell" aria-label="การแจ้งเตือน"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-5.5-1.5-1.8V10a5.5 5.5 0 0 0-4.25-5.36V3.75a1.25 1.25 0 0 0-2.5 0v.89A5.5 5.5 0 0 0 6.5 10v4.7L5 16.5V18h14z"/></svg></button>
-    </header>
-    <div class="hm-hero">
-      <div class="hm-bubble">วันนี้เราออกไป<br>วิ่งด้วยกันไหม!</div>
-      <img src="img/panda-run.webp" width="484" height="501" alt="">
-    </div>
-    <div class="hm-card hm-total">
-      <div><span>ระยะทางรวม</span><b class="num" id="hmTotal">0.0 km</b></div>
-      <div class="hm-rank">
-        <svg viewBox="0 0 46 50" aria-hidden="true"><defs><linearGradient id="slv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2f4f3"/><stop offset=".5" stop-color="#b9c0bd"/><stop offset="1" stop-color="#8e9894"/></linearGradient></defs>
-          <path d="M23 2 42 9v14c0 12-8.5 21-19 25C12.5 44 4 35 4 23V9z" fill="url(#slv)" stroke="#6f7975" stroke-width="2"/>
-          <g fill="#6f7975"><ellipse cx="23" cy="29" rx="6" ry="5"/><circle cx="15.5" cy="21.5" r="2.6"/><circle cx="20" cy="17" r="2.6"/><circle cx="26" cy="17" r="2.6"/><circle cx="30.5" cy="21.5" r="2.6"/></g></svg>
-        <div><span>แรงค์ปัจจุบัน</span><b>Silver</b></div>
+    <header class="tb">
+      <div class="tb-row">
+        <div><h1 id="hmHello">สวัสดี, นักวิ่ง!</h1><span class="tb-sub" id="hmDate"></span></div>
+        <button class="hm-bell" id="hmBell" aria-label="การแจ้งเตือน"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-5.5-1.5-1.8V10a5.5 5.5 0 0 0-4.25-5.36V3.75a1.25 1.25 0 0 0-2.5 0v.89A5.5 5.5 0 0 0 6.5 10v4.7L5 16.5V18h14z"/></svg></button>
       </div>
+    </header>
+    <div class="hm-pet">
+      <div class="hm-hero">
+        <div class="hm-bubble">วันนี้เราออกไป<br>วิ่งด้วยกันไหม!</div>
+        <img src="img/panda-run.webp" width="484" height="501" alt="">
+      </div>
+      <button class="hm-xp" id="hmRank" aria-label="ดูแรงค์เดือนนี้ของฉัน">
+        <span class="xp-top">
+          <span class="xp-badge" id="hmBadge"></span>
+          <span class="xp-rk"><span class="xp-lbl">แรงค์เดือนนี้</span><b id="hmRankName">Bronze</b></span>
+          <span class="xp-km"><span class="xp-lbl">ระยะทางเดือนนี้</span><b class="num" id="hmTotal">0.0 km</b></span>
+          <svg class="xp-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </span>
+        <span class="xp-lv">
+          <b class="xp-chip num" id="hmLv">LV 1</b>
+          <span class="xp-side">
+            <span class="xp-bar" id="hmXpBar" role="progressbar" aria-label="XP ไปเลเวลถัดไป" aria-valuemin="0" aria-valuemax="100"><i id="hmXpFill"></i><u id="hmXpDot"></u></span>
+            <span class="xp-foot"><span class="num" id="hmXpTxt">0 / 100 XP</span><span id="hmXpLeft"></span></span>
+          </span>
+        </span>
+      </button>
     </div>
-    <div class="hm-card hm-week">
-      <div class="hm-week-t">กิจกรรมวันนี้ <b class="num" id="hmToday">0.0 km</b></div>
-      <div class="hm-bars" id="hmBars" role="img" aria-label="ระยะทาง 7 วันล่าสุด"></div>
+    <section class="hm-st cold" id="hmSt" aria-label="Daily streak">
+      <button class="st-link" id="hmDq">Quests ›</button>
+      <div class="st-top">
+        <div class="st-flame"><svg viewBox="0 0 64 80" aria-hidden="true"><path class="f1" d="M32 3c2 15 21 23 21 45 0 16-9 29-21 29S11 64 11 48c0-12 6-18 10-26 2 8 6 10 9 8 4-6 0-15 2-27z"/><path class="f2" d="M32 27c1 9 12 15 12 28 0 10-5 17-12 17s-12-7-12-17c0-7 3-11 6-16 1 5 3 6 5 5 2-4 0-10 1-17z"/><path class="f3" d="M32 48c1 5 6 8 6 14 0 5-3 8-6 8s-6-3-6-8c0-4 2-6 3-9 1 2 2 3 3 2 1-2 0-4 0-7z"/></svg></div>
+        <div class="st-main">
+          <span class="st-tier" id="stTier"></span>
+          <div class="st-num"><b class="num" id="dqStreak">0</b><span>day streak</span></div>
+          <p class="st-msg" id="stMsg"></p>
+        </div>
+      </div>
+      <div class="st-quest">
+        <div class="st-qrow"><span class="dq-title" id="dqTitle">Daily quest</span><span class="st-xp" id="dqXp">+50 XP</span></div>
+        <span class="pb" id="dqBar" role="progressbar" aria-label="Daily quest progress" aria-valuemin="0" aria-valuemax="100"><i></i><u></u></span>
+        <div class="st-foot"><span class="num" id="dqVal"></span><span class="st-reset" id="stReset"></span></div>
+      </div>
+      <div class="st-week" id="dqDays" aria-label="Last 7 days"></div>
+      <div class="st-next"><div class="st-foot"><span id="stNext"></span><span class="num" id="stNextVal"></span></div><span class="pb" id="stNextBar" aria-hidden="true"><i></i><u></u></span></div>
+    </section>
+    <div class="hm-card hm-week" id="actCard">
+      <div class="ac-top">
+        <div class="ac-sum">
+          <span class="ac-t">ระยะทาง</span>
+          <span class="ac-total"><b class="num" id="acTotal">0.0</b> km</span>
+          <span class="ac-delta" id="acDelta"></span>
+        </div>
+        <div class="ac-seg" role="tablist" aria-label="ช่วงเวลา">
+          <button role="tab" data-p="week" aria-selected="true">สัปดาห์</button><button role="tab" data-p="month" aria-selected="false">เดือน</button><button role="tab" data-p="year" aria-selected="false">ปี</button>
+        </div>
+      </div>
+      <div class="ac-nav">
+        <button class="ac-arrow" id="acPrev" aria-label="ช่วงก่อนหน้า"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span class="ac-label" id="acLabel"></span>
+        <button class="ac-arrow" id="acNext" aria-label="ช่วงถัดไป"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="ac-chart" id="acChart"></div>
+      <div class="ac-foot">
+        <span class="ac-lg"><i class="lg-now"></i><span id="acNowName">สัปดาห์นี้</span></span>
+        <button class="ac-cmp" id="acCmp" aria-pressed="true"><i class="lg-prev"></i><span id="acPrevName">สัปดาห์ก่อน</span></button>
+      </div>
     </div>
     <button class="au-btn au-primary hm-go" id="hmGo">เริ่มวิ่งเลย →</button>
   </div>
 </section>
 
 <!-- Club / Quests / Profile: coming soon -->
+<!-- Club: my club, the club ranking, the group chat -->
+<section id="clubView" hidden aria-label="Club">
+  <div class="qv">
+    <header class="tb"><div class="tb-row"><h1>Club</h1><span class="qv-lv cl-rs" id="clReset"></span></div></header>
+    <div id="clBody"></div>
+  </div>
+</section>
+
+<!-- Find a club: its own page with a big card per club; a card opens the club's page -->
+<section id="cfPage" hidden aria-label="Find a club">
+  <div class="cp">
+    <header class="cp-head"><button class="cp-back" id="cfBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Find a club</h1></header>
+    <label class="cp-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="cfSearch" type="search" placeholder="Search clubs" autocomplete="off" aria-label="Search clubs"></label>
+    <div class="cp-chips" id="cfChips" role="radiogroup" aria-label="Area"></div>
+    <div class="cp-sort"><span>Sort by</span><div class="cl-seg" id="cfSort" role="tablist" aria-label="Sort clubs"></div></div>
+    <div class="cp-list" id="cfList"></div>
+    <p class="cp-credit">Photos from Wikimedia Commons. Credits are listed on each club's page.</p>
+  </div>
+</section>
+<section id="cdPage" hidden aria-label="Club">
+  <div class="cp">
+    <header class="cp-head"><button class="cp-back" id="cdBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></header>
+    <div id="cdBody"></div>
+  </div>
+</section>
+
+<!-- Quests: this week's training calendar -->
+<section id="questView" hidden aria-label="Quests">
+  <div class="qv">
+    <header class="tb">
+      <div class="tb-row"><h1>Quests</h1><span class="qv-lv" id="qvLv"></span></div>
+    </header>
+    <div class="qv-stack">
+      <div class="qx-daily" id="qxDaily"></div>
+      <div class="qv-sheet">
+        <section class="qs">
+          <div class="qs-h"><b>Weekly challenges</b><span id="qxReset"></span></div>
+          <div class="qx-list" id="qxWeekly"></div>
+        </section>
+        <section class="qs">
+          <div class="qs-h"><b>Weekly plan</b><span id="qWeek"></span></div>
+          <div class="qp-sum">
+            <div><span class="qv-lbl">Planned</span><b class="num" id="qPlan">0 km</b></div>
+            <div><span class="qv-lbl">Done</span><b class="num done" id="qDone">0.0 km</b></div>
+            <button class="qv-adj" id="qAdj">Adjust plan</button>
+          </div>
+          <span class="pb" id="qBar" role="progressbar" aria-label="Distance done compared with the plan" aria-valuemin="0" aria-valuemax="100"><i></i><u></u></span>
+          <div class="qv-src"><span id="qSrc"></span></div>
+          <button class="qv-quiz" id="qQuiz" hidden>Answer the quiz so the plan fits you</button>
+          <div class="qc" id="qCal">
+            <div class="qc-head"><b id="qMonth"></b><span>Tap a day</span></div>
+            <div class="qc-dow" aria-hidden="true"></div>
+            <div class="qc-grid" id="qGrid"></div>
+            <div class="qc-legend" id="qLegend" aria-label="Run types"></div>
+          </div>
+          <div class="qd" id="qDetail" aria-live="polite"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="tabView" hidden>
   <div class="hm"><img src="img/panda-think.webp" width="150" height="173" alt=""><h2 id="tabTitle"></h2><p>กำลังจะมาเร็วๆ นี้</p></div>
 </section>
+
+<!-- Rank screen: opened from the rank card on Home -->
+<section id="rankView" hidden aria-label="แรงค์ของฉัน">
+  <div class="rk">
+    <header class="rk-head">
+      <button class="rk-back" id="rkBack" aria-label="กลับ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h1>แรงค์ของฉัน</h1>
+    </header>
+    <div class="rk-card">
+      <div class="rk-hero" id="rkHero"></div>
+      <div class="rk-reset">รีเซ็ตใน <b class="num" data-cd>--:--:--</b></div>
+      <div class="rk-lbl">วิ่งเดือนนี้</div>
+      <div class="rk-km num"><span id="rkTier">0.0</span> km</div>
+      <div class="rk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="rkBar"><i id="rkFill"></i></div>
+      <div class="rk-pct num" id="rkPct">0%</div>
+      <div class="rk-next" id="rkNext"></div>
+    </div>
+    <div class="rk-sum"><span>ระยะทางสะสมทั้งหมด</span><b class="num" id="rkTotal">0.0 km</b></div>
+    <section class="lb" aria-label="อันดับนักวิ่ง">
+      <div class="lb-head"><h2>อันดับเดือนนี้</h2><button class="lb-edit" id="lbEdit">โปรไฟล์</button></div>
+      <div class="lb-tabs" id="lbTabs" role="tablist" aria-label="ขอบเขตอันดับ"></div>
+      <div class="lb-sub" id="lbSub"></div>
+      <ol class="lb-list" id="lbList"></ol>
+    </section>
+  </div>
+</section>
+
+<!-- First-run quiz: five questions answered on a trail, then the panda says what kind of runner you are -->
+<section id="onboard" hidden aria-label="ทำความรู้จักนักวิ่ง">
+  <div class="ob">
+    <header class="ob-top">
+      <button class="ob-back" id="obBack" aria-label="ย้อนกลับ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <ol class="ob-km" id="obKm" aria-hidden="true"></ol>
+      <button class="ob-skip" id="obSkip">ข้าม</button>
+    </header>
+    <div class="ob-body" id="obBody"></div>
+    <footer class="ob-foot">
+      <p class="au-err" id="obErr" role="alert"></p>
+      <button class="au-btn au-primary" id="obNext">ถัดไป →</button>
+    </footer>
+  </div>
+</section>
+
+<dialog id="planDlg" aria-labelledby="plTitle">
+  <form id="plForm" method="dialog" novalidate>
+    <div class="st-head">
+      <h2 id="plTitle">Build my plan</h2>
+      <button type="button" class="st-close" id="plClose" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="st-sec"><div class="st-label">Goal</div><div class="pl-chips" id="plGoal" role="radiogroup" aria-label="Goal"></div></div>
+    <div class="st-sec"><div class="st-label">How far can you run now?</div><div class="seg" id="plLevel" role="radiogroup" aria-label="Current distance"></div>
+      <label class="pl-custom">Or type your own<input class="au-field" id="plKm" type="number" inputmode="decimal" min="0" max="60" step="0.5" placeholder="km"><span>km</span></label></div>
+    <div class="st-sec"><div class="st-label">Days you can run</div><div class="pl-days" id="plDays" role="group" aria-label="Days you can run"></div></div>
+    <div class="st-sec"><div class="st-label">Time for one run</div><div class="seg" id="plTime" role="radiogroup" aria-label="Time for one run"></div>
+      <label class="pl-custom">Or type your own<input class="au-field" id="plMin" type="number" inputmode="numeric" min="10" max="180" step="5" placeholder="min"><span>min</span></label></div>
+    <div class="st-sec"><label class="st-label" for="plDate">Event or target date (optional)</label><input class="au-field" id="plDate" type="date"></div>
+    <div class="st-sec"><div class="st-label">What usually stops you?</div><div class="pl-chips" id="plObst" role="radiogroup" aria-label="What usually stops you"></div></div>
+    <div class="st-sec">
+      <p class="au-err" id="plErr" role="alert"></p>
+      <button type="submit" class="au-btn au-primary" id="plSave">Update plan</button>
+      <p class="pf-note">The AI builds your week from these answers and your run history. No name or location is sent.</p>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="profileDlg" aria-labelledby="pfTitle">
+  <form id="pfForm" method="dialog" novalidate>
+    <div class="st-head">
+      <h2 id="pfTitle">โปรไฟล์นักวิ่ง</h2>
+      <button type="button" class="st-close" id="pfClose" aria-label="ปิด"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="st-sec">
+      <label class="st-label" for="pfName">ชื่อที่แสดงในอันดับ</label>
+      <input class="au-field" id="pfName" maxlength="24" autocomplete="nickname" placeholder="เช่น แพนด้าวิ่งเร็ว">
+    </div>
+    <div class="st-sec pf-grid">
+      <div><label class="st-label" for="pfCountry">ประเทศ</label><select class="au-field" id="pfCountry"></select></div>
+      <div><label class="st-label" for="pfDistrict">เขต / อำเภอ</label><input class="au-field" id="pfDistrict" maxlength="40" placeholder="เช่น บางรัก"></div>
+      <div class="pf-wide"><span class="st-label">คลับ</span><div class="pf-clubline" id="pfClubLine"></div></div>
+    </div>
+    <div class="st-sec">
+      <p class="au-err" id="pfErr" role="alert"></p>
+      <button type="submit" class="au-btn au-primary" id="pfSave">บันทึก</button>
+      <p class="pf-note">เฉพาะนักวิ่งที่ตั้งชื่อเท่านั้นที่จะขึ้นอันดับ · แสดงเพียงชื่อและระยะทางรวม</p>
+    </div>
+  </form>
+</dialog>
 
 <nav id="nav" hidden aria-label="เมนูหลัก">
   <button data-tab="map"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 3.2 3 5.3v15.5l5.5-2.1zm1.5-.1v15.6l4 2.2V5.3zm5.5 2.2v15.6L21 18.9V3.3z"/></svg>Map</button>
@@ -489,18 +1254,29 @@
     </div>
     <div class="play-row">
       <button class="hrbox off" id="hrBox" hidden><span class="pulse" aria-hidden="true"></span><b class="num" id="hrVal">--</b><small id="hrUnit">bpm</small></button>
-      <button id="play" aria-label="เริ่มเดิน">
+      <button class="hrbox stepbox off" id="stepBox" hidden><svg class="feet" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8" cy="15" rx="3" ry="5"/><ellipse cx="16" cy="9" rx="3" ry="5"/></svg><b class="num" id="stepVal">--</b><small>steps</small></button>
+      <button id="play" aria-label="เริ่มวิ่ง">
         <svg width="26" height="26" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>
       </button>
     </div>
   </div>
   <div class="history">
-    <h2>ประวัติการเดิน</h2>
+    <h2>ประวัติการวิ่ง</h2>
     <div id="list"></div>
     <button id="del" hidden>ลบรายการนี้</button>
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+
+<!-- First visit: the intro video. Skip is always there; the lime line along the bottom is the video's progress -->
+<section id="intro" hidden aria-label="วิดีโอแนะนำ RUNO">
+  <video id="introVid" playsinline muted preload="auto"></video>
+  <button class="in-skip" id="introSkip">ข้าม</button>
+  <button class="in-snd" id="introSnd" aria-label="เปิดเสียง" aria-pressed="false">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+  </button>
+  <div class="in-route"><i id="introBar"></i><b id="introDot"></b></div>
+</section>
 
 <!-- RUNO sign-in -->
 <section id="auth" hidden>
@@ -1069,7 +1845,7 @@ async function pollGarmin() {
   if (!isLive) {
     gStatus = watchHere() ? 'online' : 'server';
     if (startAt && !d.pendingStart && Date.now() - startAt > 8000) {      // watch never picked it up
-      startAt = 0; toast('นาฬิกาไม่ตอบรับ · เปิดแอป Walk Tracker บนนาฬิกา');
+      startAt = 0; toast('นาฬิกาไม่ตอบรับ · เปิดแอป RUNO บนนาฬิกา');
     }
     if (gLive) {                                     // walk ended: the saved walk shows up via refresh()
       const run = { id: gLive.id, distance: gLive.dist, duration: gLive.t, points: gLive.trail, hr: gHrs.slice() };
@@ -1118,7 +1894,7 @@ function renderBar() {
   const where = API === null ? '' : API === '' ? location.host : API === CLOUD_SERVER ? 'คลาวด์' : API.replace(/^https?:\/\//, '');
   const bat = gWatch && gWatch.bat != null ? ` · แบต ${gWatch.bat}%` : '';
   $('gtext').textContent =
-    gStatus === 'live' ? `⌚ Garmin: กำลังเดิน · อัปเดตล่าสุด ${Math.round(gLive.age)} วิที่แล้ว${bat}`
+    gStatus === 'live' ? `⌚ Garmin: กำลังวิ่ง · อัปเดตล่าสุด ${Math.round(gLive.age)} วิที่แล้ว${bat}`
     : gStatus === 'online' ? `⌚ นาฬิกาเชื่อมต่อแล้ว · ${watchGps() ? 'GPS พร้อม' : 'กำลังหา GPS'}${bat}`
     : gStatus === 'server' ? `⌚ นาฬิกายังไม่เชื่อมต่อ · เซิร์ฟเวอร์พร้อม (${where})`
     : gStatus === 'nolink' ? '⌚ Garmin: ยังไม่ได้เชื่อมนาฬิกากับบัญชีนี้ · แตะเพื่อเชื่อม'
@@ -1344,9 +2120,9 @@ function renderIdle() {
 function garminBlocker() {
   if (API === null || gStatus === 'none' || gStatus === 'offline') return 'เชื่อมต่อเซิร์ฟเวอร์ Garmin ไม่ได้ · แตะ ⚙';
   if (gStatus === 'nolink') return 'ยังไม่ได้เชื่อมนาฬิกากับบัญชีนี้ · แตะ ⚙';
-  if (!watchHere()) return 'เปิดแอป Walk Tracker บนนาฬิกา · รอเชื่อมต่อ…';
-  if (gWatch.state === 'failed') return 'นาฬิกามีการเดินที่ยังส่งไม่สำเร็จ · กด RETRY บนนาฬิกา';
-  if (gWatch.state === 'sending') return 'นาฬิกากำลังส่งการเดินก่อนหน้า…';
+  if (!watchHere()) return 'เปิดแอป RUNO บนนาฬิกา · รอเชื่อมต่อ…';
+  if (gWatch.state === 'failed') return 'นาฬิกามีการวิ่งที่ยังส่งไม่สำเร็จ · กด RETRY บนนาฬิกา';
+  if (gWatch.state === 'sending') return 'นาฬิกากำลังส่งการวิ่งก่อนหน้า…';
   if (!watchGps()) return 'นาฬิกาเชื่อมต่อแล้ว · รอ GPS (ออกไปที่โล่ง)…';
   return null;
 }
@@ -1356,7 +2132,7 @@ function renderStartUI() {
   $('srcPhone').classList.toggle('on', !garmin);
   $('srcGarmin').classList.toggle('on', garmin);
   let hint, waiting = false;
-  if (gLive) hint = 'Garmin กำลังเดินอยู่ · แตะ ▶ เพื่อดู';
+  if (gLive) hint = 'Garmin กำลังวิ่งอยู่ · แตะ ▶ เพื่อดู';
   else if (!garmin) hint = 'ใช้ GPS โทรศัพท์ · เปลี่ยนเป็น Garmin ได้ที่ ⚙';
   else if (startAt) { hint = 'กำลังสั่งนาฬิกาให้เริ่ม…'; waiting = true; }
   else {
@@ -1375,6 +2151,7 @@ function renderStartUI() {
 function renderWatchPanel() {
   const box = $('hrBox'), show = srcMode === 'garmin';
   box.hidden = !show;
+  $('stepBox').hidden = !show;
   if (!show) return;
   const here = watchHere();
   const hr = gLive && gLive.hr ? gLive.hr : here && gWatch.hr ? gWatch.hr : null;
@@ -1383,8 +2160,15 @@ function renderWatchPanel() {
   $('hrVal').textContent = hr || '--';
   if (hr) box.style.setProperty('--beat', (60 / Math.max(40, Math.min(200, hr))).toFixed(2) + 's');
   box.setAttribute('aria-label', hr ? `หัวใจ ${hr} ครั้งต่อนาที จากนาฬิกา` : 'ยังไม่มีข้อมูลหัวใจจากนาฬิกา');
+  // steps today, as the watch counts them (12,345 -> 12.3k so it fits the box)
+  const sb = $('stepBox'), st = here && gWatch.steps != null ? gWatch.steps : null;
+  sb.hidden = false;
+  sb.classList.toggle('off', st == null);
+  $('stepVal').textContent = st == null ? '--' : st >= 10000 ? (st / 1000).toFixed(1) + 'k' : st.toLocaleString('en-US');
+  sb.setAttribute('aria-label', st == null ? 'ยังไม่มีจำนวนก้าวจากนาฬิกา' : `วันนี้เดินไป ${st} ก้าว`);
 }
 // Tapping it says what's missing (the same reason ▶ is grey), or links the watch
+$('stepBox').onclick = () => toast(gWatch && gWatch.steps != null ? 'จำนวนก้าววันนี้จากนาฬิกา' : 'เปิดแอป RUNO บนนาฬิกาเพื่อดูจำนวนก้าว');
 $('hrBox').onclick = () => {
   if (gStatus === 'nolink') return askLinkKey();
   const block = garminBlocker();
@@ -1476,7 +2260,7 @@ async function syncWalks() {    // uploads finished phone walks, oldest first; e
 }
 function renderList() {
   const list = $('list');
-  if (!walks.length) { list.innerHTML = '<div class="empty">ยังไม่มีประวัติ · กด ▶ เพื่อเริ่มเดิน</div>'; return; }
+  if (!walks.length) { list.innerHTML = '<div class="empty">ยังไม่มีประวัติ · กด ▶ เพื่อเริ่มวิ่ง</div>'; return; }
   list.innerHTML = '';
   for (const w of walks) {
     const b = document.createElement('button');
@@ -1516,6 +2300,7 @@ async function refresh() {
     .filter(w => !have.has(keyOf(w)));
   walks = remoteWalks.concat(local).sort((a, b) => b.start - a.start);
   if (tab === 'home') renderHome();
+  if (tab === 'quests') { renderQuests(); }
   const keys = walks.map(keyOf);
   const fresh = knownKeys && walks.find(w => !knownKeys.includes(keyOf(w)));
   knownKeys = keys;
@@ -1524,7 +2309,7 @@ async function refresh() {
   else renderList();
 }
 $('del').onclick = async () => {
-  if (!current || !confirm('ลบการเดินนี้?')) return;
+  if (!current || !confirm('ลบการวิ่งนี้?')) return;
   const { id, source } = current;
   if (source === 'phone') store.set('walks', store.get('walks', []).filter(w => w.id !== id));
   await api(`/api/walks/${id}?src=${source}`, { method: 'DELETE' }).catch(() => {});
@@ -1598,6 +2383,7 @@ async function authSubmit(form, path, body, busyText) {
     const r = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return formError(form, AUTH_ERRORS[d.error] || 'มีบางอย่างผิดพลาด · ลองใหม่อีกครั้ง');
+    if (path === '/api/auth/signup') store.set('onbPending', d.email);   // first sign-up: show the quiz once
     signIn({ base, token: d.token, email: d.email });
   } catch {
     formError(form, 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ · ตรวจอินเทอร์เน็ตแล้วลองใหม่');
@@ -1645,14 +2431,15 @@ function signOut(msg) {
   if (dotSource === 'garmin') resetDot();
   if (!ph) setMode('idle');
   if ($('settings').open) $('settings').close();
-  tab = 'home'; updateTabs();
+  tab = 'home'; updateTabs(); homeIn = false;
+  $('onboard').hidden = true; ob = null; cl = { data: null, tab: 'chat', msgs: [], last: 0, timer: 0, members: null, area: 'All', err: '' }; clStop();
   renderList(); renderBar(); render();
   showAuth('login');
   if (msg) toast(msg);
 }
 $('logout').onclick = async () => {
   const unsent = store.get('walks', []).length;
-  if (!confirm(unsent ? `มีการเดิน ${unsent} รายการที่ยังไม่ได้อัปโหลด จะหายไปถ้าออกจากระบบ\nออกจากระบบต่อไหม?` : 'ออกจากระบบ?')) return;
+  if (!confirm(unsent ? `มีการวิ่ง ${unsent} รายการที่ยังไม่ได้อัปโหลด จะหายไปถ้าออกจากระบบ\nออกจากระบบต่อไหม?` : 'ออกจากระบบ?')) return;
   const token = session && session.token, base = session && session.base;
   store.del('walks');                                    // this browser keeps nothing of the account
   signOut();
@@ -1663,6 +2450,7 @@ function startApp() {
   $('accEmail').textContent = session.email;
   findServer().then(() => { refresh(); pollGarmin(); });
   locateHere();
+  if (store.get('onbPending') === session.email) showOnboard();
 }
 
 // ---- Screen 3 ----
@@ -1700,7 +2488,7 @@ function renderLive() {
     requestAnimationFrame(() => map.resize());          // the map box changes size between the two layouts
   }
   $('pauseBtn').innerHTML = paused ? ICON_PLAY : ICON_PAUSE;
-  $('pauseBtn').setAttribute('aria-label', paused ? 'เดินต่อ' : 'หยุดชั่วคราว');
+  $('pauseBtn').setAttribute('aria-label', paused ? 'วิ่งต่อ' : 'หยุดชั่วคราว');
   const busy = !isPhone && !!pending;
   $('pauseBtn').disabled = $('stopBtn').disabled = $('resumeBtn').disabled = $('endBtn').disabled = busy;
   $('lvNote').textContent = busy ? 'กำลังส่งคำสั่งไปที่นาฬิกา…'
@@ -1777,18 +2565,77 @@ map.on('dragstart', () => { if (mode === 'live') { follow = false; render(); } }
 // ---- Home (main menu) and the bottom bar --------------------------------------------------------
 // tab: 'home' (main menu) | 'map' (map + ▶) | 'club' | 'quests' | 'profile' (coming soon)
 let tab = 'home';
-const TAB_NAMES = { club: 'Club', quests: 'Quests', profile: 'Profile' };
+const TAB_NAMES = { profile: 'Profile' };
 function setTab(t) {
-  tab = t;
-  updateTabs();
-  if (t === 'map') requestAnimationFrame(() => { place(); map.resize(); fitRoute(false); });
-  if (t === 'home') renderHome();
+  const apply = () => {
+    tab = t;
+    updateTabs();
+    if (t === 'map') requestAnimationFrame(() => { place(); map.resize(); fitRoute(false); });
+    if (t === 'club') renderClub();
+    if (t === 'quests') { qAnimate = true; qEnter = true; qSel = null; renderQuests(); }
+    if (t === 'home') { renderHome(); if (!homeIn) { homeIn = true; homeEntrance(); } }
+  };
+  // Home <-> Map: the route line itself is the transition
+  const pair = (tab === 'home' && t === 'map') || (tab === 'map' && t === 'home');
+  if (pair && mode === 'idle') routeWipe(t === 'map', apply); else apply();
+}
+
+// A trail in the route colours draws itself across the screen behind a glowing lime dot (like a run
+// being recorded), then swells until it covers everything; the new page is under it as it fades.
+// To the map it rises from the start button; back home it runs down from the back arrow.
+let wipeBusy = false;
+function routeWipe(toMap, swap) {
+  if (wipeBusy || !booted || reduceMotion.matches || document.hidden) return swap();
+  wipeBusy = true;
+  const W = innerWidth, H = innerHeight, NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:26;pointer-events:none;overflow:visible';
+  const [a, b] = toMap ? [TRAIL.from, TRAIL.to] : [TRAIL.to, TRAIL.from];
+  svg.innerHTML = `<defs><linearGradient id="wipeG" gradientUnits="userSpaceOnUse" x1="0" y1="${toMap ? H : 0}" x2="0" y2="${toMap ? 0 : H}">`
+    + `<stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${TRAIL.mid}"/><stop offset="1" stop-color="${b}"/></linearGradient>`
+    + `<filter id="wipeGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>`
+    + `<path id="wipeP" fill="none" stroke="url(#wipeG)" stroke-linecap="round" stroke-linejoin="round"/>`
+    + `<circle id="wipeGlowDot" r="22" fill="${TRAIL.to}" opacity=".55" filter="url(#wipeGlow)"/><circle id="wipeDot" r="11" fill="${TRAIL.to}" stroke="#fff" stroke-width="4"/>`;
+  document.body.appendChild(svg);
+  const path = svg.querySelector('#wipeP'), dot = svg.querySelector('#wipeDot'), glow = svg.querySelector('#wipeGlowDot');
+  // to the map: up from the start button in one S-bend; home: down from the back arrow
+  path.setAttribute('d', toMap
+    ? `M ${W * .5} ${H + 30} C ${W * 1.15} ${H * .72}, ${W * -.2} ${H * .42}, ${W * .62} ${-40}`
+    : `M ${46} ${-30} C ${W * 1.2} ${H * .3}, ${W * -.25} ${H * .62}, ${W * .45} ${H + 40}`);
+  const L = path.getTotalLength(), big = Math.hypot(W, H) * 1.25;
+  path.style.strokeDasharray = L;
+  const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // in-out cubic
+  const DUR = 780, t0 = performance.now();
+  let swapped = false;
+  const finish = () => {
+    svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out', fill: 'forwards' })
+      .onfinish = () => { svg.remove(); wipeBusy = false; };
+  };
+  const frame = now => {
+    const k = Math.min(1, (now - t0) / DUR);
+    const draw = ease(Math.min(1, k / .58));                  // 0..58%: the line draws itself
+    const swell = ease(Math.max(0, (k - .5) / .5));           // 50..100%: it swells over the screen
+    path.style.strokeDashoffset = L * (1 - draw);
+    path.setAttribute('stroke-width', 30 + swell * big);
+    const p = path.getPointAtLength(L * draw);
+    for (const c of [dot, glow]) { c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); }
+    dot.setAttribute('opacity', 1 - swell); glow.setAttribute('opacity', .55 * (1 - swell));
+    if (k >= .9 && !swapped) { swapped = true; swap(); }      // swap pages while the screen is covered
+    if (k < 1) requestAnimationFrame(frame); else finish();
+  };
+  requestAnimationFrame(frame);
 }
 function updateTabs() {
   const idle = mode === 'idle' && !!session;
   $('homeView').hidden = !(idle && tab === 'home');
   $('tabView').hidden = !(idle && TAB_NAMES[tab]);
+  $('questView').hidden = !(idle && tab === 'quests');
+  $('clubView').hidden = !(idle && tab === 'club');
+  if (!(idle && tab === 'club')) { clStop(); pagesHide(); }
   $('nav').hidden = !idle;
+  if (!idle || tab !== 'home') { rankOpen = false; lbSeq++; }
+  $('rankView').hidden = !rankOpen;
   if (TAB_NAMES[tab]) $('tabTitle').textContent = TAB_NAMES[tab];
   for (const b of $('nav').querySelectorAll('button')) {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -1799,10 +2646,988 @@ $('mapBack').onclick = () => setTab('home');
 $('hmGo').onclick = () => setTab('map');
 $('hmBell').onclick = () => toast('ยังไม่มีการแจ้งเตือน');
 
+// ---- First-run quiz: shown once, right after sign-up. Answers stay in this browser (nothing is published). ----
+const OB_LEVELS = [['ยังไม่เคยวิ่ง', 'เริ่มจากศูนย์'], ['1–2 กม.', 'วิ่งสั้นๆ ได้'], ['5 กม.', 'วิ่งต่อเนื่องได้'], ['10 กม.+', 'วิ่งไกลได้สบาย']];
+const OB_START_KM = [1, 2, 4, 7];
+const OB_DAYS = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+const OB_OBST = [['body', 'ไม่มีเวลา หรือร่างกายไม่ไหว'], ['burn', 'เบื่อ หมดไฟ ไม่อยากออกไป'], ['alone', 'ไม่มีใครวิ่งด้วย'], ['other', 'อย่างอื่น']];
+const OB_GOALS = [['start', 'เริ่มต้นวิ่ง', '82%', '-1.2deg'], ['health', 'วิ่งเพื่อสุขภาพ', '94%', '.8deg'], ['strong', 'เพิ่มความแข็งแรง', '88%', '-.6deg'],
+  ['distance', 'พัฒนาระยะทาง', '78%', '1.1deg'], ['race', 'เตรียมตัวสำหรับการแข่งขัน', '100%', '-.9deg']];
+const OB_KINDS = {
+  beginner: ['BEGINNER RUNNER', 'นักวิ่งมือใหม่', 'เริ่มจากระยะสั้นๆ ที่จบแล้วยังอยากวิ่งอีก ระยะค่อยๆ ขึ้นเองตามจำนวนรอบ'],
+  casual: ['CASUAL RUNNER', 'วิ่งเมื่อชีวิตให้วิ่ง', 'ไม่ต้องรีบ รอบละไม่กี่กิโลก็นับ ดูยอดรวมของเดือนที่หน้าแรงค์'],
+  burnout: ['BURNED-OUT RUNNER', 'นักวิ่งที่กำลังหาไฟกลับมา', 'ตั้งเป้าเล็กๆ รอบเดียวก็นับ แรงค์และอันดับเริ่มใหม่ทุกวันที่ 1 ของเดือน เลยตามทันได้เสมอ'],
+  social: ['SOCIAL RUNNER', 'นักวิ่งที่ไปได้ไกลเมื่อมีเพื่อน', 'ใส่เขตและคลับในโปรไฟล์ แล้วดูอันดับกับคนรอบตัวคุณที่หน้าแรงค์'],
+  enthusiast: ['RUNNING ENTHUSIAST', 'นักวิ่งสายจริงจัง', 'ไล่แรงค์รายเดือนได้เลย Silver เริ่มที่ 10 กม. ถึง Diamond ที่ 200 กม.'],
+};
+let ob = null;
+const obKey = () => 'onb:' + (session ? session.email : '');
+function showOnboard() {
+  ob = { step: 0, name: '', age: '', level: 1, days: [], obst: '', goal: '' };
+  $('onboard').hidden = false; $('onboard').scrollTop = 0;
+  obRender(1);
+}
+function obPersona() {
+  if (ob.obst === 'alone') return 'social';
+  if (ob.obst === 'burn') return 'burnout';
+  if (ob.level === 0 || ob.goal === 'start') return 'beginner';
+  if (ob.level === 3 || ob.goal === 'race' || ob.goal === 'distance') return 'enthusiast';
+  return 'casual';
+}
+function obRender(dir) {
+  const body = $('obBody'), st = ob.step, last = st === 5;
+  $('obKm').innerHTML = [1, 2, 3, 4, 5].map(n => `<li class="${n - 1 < st || last ? 'done' : n - 1 === st ? 'now' : ''}">${n}K</li>`).join('');
+  $('obBack').classList.toggle('ob-off', st === 0 || last);
+  $('obSkip').classList.toggle('ob-off', last);
+  $('obErr').textContent = '';
+  $('obNext').textContent = st === 4 ? 'ดูผลของฉัน' : last ? 'เริ่มวิ่งเลย →' : 'ถัดไป →';
+  body.style.setProperty('--dir', dir > 0 ? '22px' : '-22px');
+  body.style.animation = 'none'; void body.offsetWidth; body.style.animation = '';
+  if (st === 0) {
+    body.innerHTML = `<img class="ob-panda" src="img/panda-run.webp" width="484" height="501" alt="">
+      <h1 class="ob-h">สวัสดี! คุณชื่ออะไร?</h1><p class="ob-sub">เดี๋ยวถามอีกไม่กี่ข้อ จะได้เริ่มวิ่งได้ถูกจังหวะ</p>
+      <label class="ob-l" for="obName">ชื่อเล่น</label><input class="au-field" id="obName" maxlength="24" autocomplete="nickname" placeholder="เช่น เปรม" value="${escHtml(ob.name)}">
+      <label class="ob-l" for="obAge">อายุ</label><input class="au-field" id="obAge" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="เช่น 17 ปี" value="${escHtml(ob.age)}">`;
+  } else if (st === 1) {
+    const L = OB_LEVELS[ob.level];
+    body.innerHTML = `<h1 class="ob-h">ตอนนี้วิ่งต่อเนื่องได้ไกลแค่ไหน?</h1><p class="ob-sub">ลากแพนด้าไปตรงที่ใกล้เคียงที่สุด</p>
+      <div class="ob-read"><b id="obLv">${L[0]}</b><span id="obLvS">${L[1]}</span></div>
+      <div class="ob-track" style="--p:${ob.level}"><img class="ob-runner" src="img/panda-run.webp" alt="">
+        <div class="ob-rail"><i></i>${OB_LEVELS.map((_, i) => `<b class="${i <= ob.level ? 'on' : ''}" style="left:${i / 3 * 100}%"></b>`).join('')}</div>
+        <div class="ob-stops">${OB_LEVELS.map((l, i) => `<span class="${i === ob.level ? 'on' : ''}" style="left:${i / 3 * 100}%">${l[0]}</span>`).join('')}</div>
+        <input class="ob-range" type="range" min="0" max="3" step="1" value="${ob.level}" aria-label="ระยะที่วิ่งต่อเนื่องได้" aria-valuetext="${L[0]}"></div>`;
+    const rg = body.querySelector('.ob-range');
+    rg.oninput = () => {
+      ob.level = +rg.value; const l = OB_LEVELS[ob.level];
+      body.querySelector('.ob-track').style.setProperty('--p', ob.level);
+      $('obLv').textContent = l[0]; $('obLvS').textContent = l[1]; rg.setAttribute('aria-valuetext', l[0]);
+      body.querySelectorAll('.ob-rail b').forEach((b, i) => b.classList.toggle('on', i <= ob.level));
+      body.querySelectorAll('.ob-stops span').forEach((b, i) => b.classList.toggle('on', i === ob.level));
+    };
+  } else if (st === 2) {
+    const off = [[-8, -4], [10, 3], [-2, -2], [12, 4], [0, -3], [8, 2], [-6, -5]];
+    body.innerHTML = `<img class="ob-panda" src="img/panda-think.webp" width="150" height="173" alt="" style="height:clamp(100px,18dvh,150px)">
+      <h1 class="ob-h">วันไหนที่พอจะวิ่งได้?</h1><p class="ob-sub">แตะวันที่ว่าง เลือกได้หลายวัน</p>
+      <div class="ob-days">${OB_DAYS.map((d, i) => `<button class="ob-day" aria-pressed="${ob.days.includes(i)}" data-d="${i}" style="--y:${off[i][0]}px;--r:${off[i][1]}deg">${d}<svg viewBox="0 0 24 24"><use href="#paw"/></svg></button>`).join('')}</div>
+      <div class="ob-week" id="obWeek"></div>`;
+    const week = () => { $('obWeek').innerHTML = ob.days.length ? `สัปดาห์ละ<b>${ob.days.length}</b>วัน` : 'ยังไม่ได้เลือกวัน'; };
+    week();
+    body.querySelector('.ob-days').onclick = e => {
+      const b = e.target.closest('.ob-day'); if (!b) return;
+      const d = +b.dataset.d, on = !ob.days.includes(d);
+      ob.days = on ? [...ob.days, d].sort((a, c) => a - c) : ob.days.filter(x => x !== d);
+      b.setAttribute('aria-pressed', on); week(); $('obErr').textContent = '';
+    };
+  } else if (st === 3) {
+    body.innerHTML = `<div class="ob-say"><img src="img/panda-think.webp" width="150" height="173" alt=""><p class="ob-bub">ที่ผ่านมา อะไรทำให้ต้องหยุดวิ่งบ่อยที่สุด?</p></div>
+      <div class="ob-replies" role="group" aria-label="คำตอบ">${OB_OBST.map(o => `<button class="ob-reply" aria-pressed="${ob.obst === o[0]}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`;
+    body.querySelector('.ob-replies').onclick = e => {
+      const b = e.target.closest('.ob-reply'); if (!b) return;
+      ob.obst = b.dataset.v; $('obErr').textContent = '';
+      body.querySelectorAll('.ob-reply').forEach(x => x.setAttribute('aria-pressed', x === b));
+    };
+  } else if (st === 4) {
+    body.innerHTML = `<h1 class="ob-h">เป้าหมายการวิ่งของคุณคืออะไร?</h1><p class="ob-sub">เลือกป้ายที่ตรงใจที่สุด</p>
+      <div class="ob-post" role="group" aria-label="เป้าหมาย">${OB_GOALS.map(g => `<button class="ob-board" aria-pressed="${ob.goal === g[0]}" data-v="${g[0]}" style="--w:${g[2]};--r:${g[3]}">${g[1]}</button>`).join('')}</div>`;
+    body.querySelector('.ob-post').onclick = e => {
+      const b = e.target.closest('.ob-board'); if (!b) return;
+      ob.goal = b.dataset.v; $('obErr').textContent = '';
+      body.querySelectorAll('.ob-board').forEach(x => x.setAttribute('aria-pressed', x === b));
+    };
+  } else {
+    const k = OB_KINDS[obPersona()], days = ob.days.map(d => OB_DAYS[d]).join(' '), name = ob.name ? escHtml(ob.name) : 'นักวิ่ง';
+    body.innerHTML = `<img class="ob-fin" src="img/panda-finish.webp" width="251" height="262" alt="">
+      <div class="ob-kind">${k[0]}</div><h1 class="ob-h" style="margin-top:6px">${name} คือ${k[1]}</h1>
+      <div class="ob-card">${k[2]}</div>
+      <div class="ob-card"><b>สัปดาห์แรก</b> วิ่ง ${ob.days.length} วัน (${days}) เริ่มวันละ <b>${OB_START_KM[ob.level]} กม.</b></div>`;
+  }
+  if (st === 0) setTimeout(() => { const n = $('obName'); if (n && !n.value) n.focus({ preventScroll: true }); }, 350);
+}
+function obCheck() {
+  const st = ob.step;
+  if (st === 0) {
+    const name = $('obName').value.trim(), age = $('obAge').value.trim();
+    if (!name) { $('obName').focus(); return 'ใส่ชื่อเล่นก่อนนะ'; }
+    if (!/^\d{1,2}$/.test(age) || +age < 5) { $('obAge').focus(); return 'ใส่อายุเป็นตัวเลข เช่น 17'; }
+    ob.name = name; ob.age = age;
+  }
+  if (st === 2 && !ob.days.length) return 'เลือกอย่างน้อย 1 วัน';
+  if (st === 3 && !ob.obst) return 'เลือกคำตอบที่ใกล้เคียงที่สุด';
+  if (st === 4 && !ob.goal) return 'เลือกเป้าหมาย 1 ป้าย';
+  return '';
+}
+function obFinish(full) {
+  if (session) {
+    const rec = { name: ob.name, age: ob.age, done: full };
+    if (full) Object.assign(rec, { level: ob.level, days: ob.days, obstacle: ob.obst, goal: ob.goal, kind: obPersona() });
+    store.set(obKey(), rec);
+    store.del('onbPending');
+  }
+  $('onboard').hidden = true; ob = null;
+  if (session) { renderHome(); if (tab === 'quests') renderQuests(true); }
+}
+$('obNext').onclick = () => {
+  const err = obCheck();
+  if (err) { $('obErr').textContent = err; return; }
+  if (ob.step === 5) return obFinish(true);
+  ob.step++; obRender(1);
+};
+$('obBack').onclick = () => { if (ob.step > 0) { ob.step--; obRender(-1); } };
+$('obSkip').onclick = () => {
+  if (ob.step === 0) { const n = $('obName'), a = $('obAge'); if (n) ob.name = n.value.trim(); if (a && /^\d{1,2}$/.test(a.value.trim())) ob.age = a.value.trim(); }
+  obFinish(false);
+};
+$('onboard').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input.au-field')) { e.preventDefault(); $('obNext').click(); } });
+
+// ---- Intro video: only for a first-time visitor who is not signed in. Skip, end, an error or a missing file all lead to sign-in. ----
+const INTRO_SRC = 'video/intro.mp4';
+function showIntro() {
+  const box = $('intro'), v = $('introVid');
+  let done = false, started = false;
+  const end = () => {
+    if (done) return; done = true;
+    store.set('introSeen', 1); clearTimeout(watch);
+    try { v.pause(); } catch {}
+    showAuth('welcome');                                  // already under the intro, which now fades off it
+    box.classList.add('out');
+    setTimeout(() => { box.hidden = true; v.removeAttribute('src'); v.load(); box.classList.remove('out'); }, reduceMotion.matches ? 0 : 480);
+  };
+  const watch = setTimeout(() => { if (!started) end(); }, 7000);       // never hold anyone on a stalled video
+  box.hidden = false; box.style.setProperty('--p', 0);
+  $('introSnd').setAttribute('aria-pressed', 'false'); v.muted = true;
+  v.onplaying = () => { started = true; };
+  v.onended = end; v.onerror = end;
+  v.ontimeupdate = () => { if (v.duration) box.style.setProperty('--p', Math.min(1, v.currentTime / v.duration)); };
+  $('introSkip').onclick = end;
+  $('introSnd').onclick = () => { v.muted = !v.muted; $('introSnd').setAttribute('aria-pressed', String(!v.muted)); $('introSnd').setAttribute('aria-label', v.muted ? 'เปิดเสียง' : 'ปิดเสียง'); };
+  v.src = INTRO_SRC;
+  const pr = v.play(); if (pr && pr.catch) pr.catch(end);
+  $('introSkip').focus({ preventScroll: true });
+}
+
+// ---- Home entrance: once per visit the panda runs in from the left, its bubble pops, the km count up and the rank badge is stamped ----
+let homeIn = false;
+function countUp(el, target, digits, suffix, delay, dur) {
+  const t0 = performance.now() + delay;
+  const frame = now => {
+    const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = (target() * e).toFixed(digits) + suffix;
+    if (k < 1) requestAnimationFrame(frame); else el.textContent = target().toFixed(digits) + suffix;
+  };
+  el.textContent = (0).toFixed(digits) + suffix;
+  requestAnimationFrame(frame);
+}
+function homeEntrance() {
+  if (reduceMotion.matches || !Element.prototype.animate) return;
+  const ease = 'cubic-bezier(.2,.8,.2,1)', pop = 'cubic-bezier(.3,1.6,.5,1)';
+  const panda = document.querySelector('.hm-hero img'), bubble = document.querySelector('.hm-bubble'), badge = $('hmBadge'), rn = $('hmRankName');
+  if (panda) panda.animate([
+    { transform: 'translate(calc(-46% - 120vw), 0) rotate(-4deg)' },
+    { transform: 'translate(calc(-46% - 40vw), -14px) rotate(3deg)', offset: .45 },
+    { transform: 'translate(calc(-46% - 8vw), 0) rotate(-2deg)', offset: .72 },
+    { transform: 'translate(calc(-46% + 2vw), -4px) rotate(1deg)', offset: .88 },
+    { transform: 'translate(-46%, 0) rotate(0)' }], { duration: 1150, easing: 'linear', fill: 'backwards' });
+  if (bubble) bubble.animate([
+    { opacity: 0, transform: 'translateX(-50%) rotate(-2deg) scale(.7)' },
+    { opacity: 1, transform: 'translateX(-50%) rotate(-2deg) scale(1)' }], { duration: 420, delay: 760, easing: pop, fill: 'backwards' });
+  const stF = document.querySelector('.st-flame svg'), stN = $('dqStreak');
+  if (stF) stF.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 520, delay: 150, easing: pop, fill: 'backwards' });
+  if (stN) { const n = +stN.textContent || 0; if (n > 0) countUp(stN, () => n, 0, '', 250, 650); }
+  const tot = $('hmTotal');
+  countUp(tot, () => Math.floor(monthKm() * 10) / 10, 1, ' km', 500, 900);
+  const fill = $('hmXpFill'), dot = $('hmXpDot'), bar = $('hmXpBar');
+  if (fill && dot && bar) {                                // the XP bar fills as the panda arrives; its lime dot runs ahead of the fill
+    const p = parseFloat(bar.style.getPropertyValue('--p')) || 0, W = bar.getBoundingClientRect().width;
+    fill.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 700, delay: 1000, easing: ease, fill: 'backwards' });
+    dot.animate([{ transform: `translateX(${-p * W}px)` }, { transform: 'none' }], { duration: 700, delay: 1000, easing: ease, fill: 'backwards' });
+  }
+  if (badge) badge.animate([
+    { opacity: 0, transform: 'scale(1.7) rotate(-14deg)' },
+    { opacity: 1, transform: 'scale(1) rotate(0)' }], { duration: 380, delay: 1050, easing: pop, fill: 'backwards' });
+  if (rn) rn.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 1250, easing: 'ease-out', fill: 'backwards' });
+}
+
+// ---- Quests: this week's calendar. The app builds a rule-based week from the quiz answers and the run history;
+// the cloud server can then refine it with an LLM (OpenRouter). The calendar works without it. ----
+const Q_TYPES = {
+  rest:     { n: 'Rest',         c: '#cfd8c2', e: 0 },
+  chill:    { n: 'Chill run',    c: '#b5d84e', e: 2 },
+  cardio:   { n: 'Cardio',       c: '#4fae7a', e: 3 },
+  tempo:    { n: 'Tempo',        c: '#e8b923', e: 4 },
+  hardcore: { n: 'Hardcore run', c: '#f08a3c', e: 5 },
+  long:     { n: 'Long run',     c: '#5b8def', e: 3 },
+};
+const weekStartOf = t => { const d = Math.floor((t + TZ_OFFSET) / 86400); return (d - (d + 3) % 7) * 86400 - TZ_OFFSET; };   // Monday 00:00, Thailand time
+const half = v => Math.round(v * 2) / 2;
+let qBusy = false;
+const qKey = () => 'plan:' + (session ? session.email : '');
+function questProfile() {
+  const o = (session && store.get('onb:' + session.email)) || {};
+  const age = +o.age || 0;
+  return { level: Number.isInteger(o.level) ? o.level : 1, days: Array.isArray(o.days) && o.days.length ? o.days : [0, 2, 5], goal: o.goal || 'health', obstacle: o.obstacle || '',
+    ageBand: !age ? '' : age < 18 ? 'u18' : age < 40 ? '18-39' : age < 60 ? '40-59' : '60+', quiz: !!(o.done || o.plan),
+    minutes: Number.isFinite(o.minutes) ? o.minutes : [30, 35, 45, 60][Number.isInteger(o.level) ? o.level : 1], runKm: Number.isFinite(o.runKm) ? o.runKm : null, target: o.target || '',
+    daysTo: (() => { if (!o.target) return null; const t = Date.parse(o.target + 'T00:00:00+07:00') / 1000, d = Math.ceil((t - Date.now() / 1000) / 86400); return Number.isFinite(d) && d >= 0 ? d : null; })() };
+}
+function questHistory(ws) {                              // the four weeks before this one (runs of 500 m or more)
+  const runs = walks.filter(w => (w.distance || 0) >= 500), per = [1, 2, 3, 4].map(i => runs.filter(w => w.start >= ws - i * 604800 && w.start < ws - (i - 1) * 604800));
+  const all = per.flat(), km = all.reduce((a, w) => a + w.distance, 0) / 1000, sec = all.reduce((a, w) => a + (w.duration || 0), 0);
+  return { weeks: per.map(l => l.reduce((a, w) => a + w.distance, 0) / 1000), runsPerWeek: all.length / 4, longest: Math.max(0, ...all.map(w => w.distance / 1000)),
+    pace: km > 0 ? sec / 60 / km : 0, avgRun: all.length ? km / all.length : 0 };
+}
+function questBaseline(pr, h) {                          // rules only: how many run days, how far, which kind
+  const lv = pr.level, avail = [...new Set(pr.days)].sort((a, b) => a - b);
+  let n = Math.min(avail.length, [3, 4, 5, 5][lv]);
+  if (h.runsPerWeek > 0) n = Math.min(n, Math.max(lv >= 1 ? 3 : 2, Math.ceil(h.runsPerWeek) + 1));
+  n = Math.max(1, n);
+  const pick = [...new Set(n >= avail.length ? avail : Array.from({ length: n }, (_, i) => avail[Math.round(i * (avail.length - 1) / (n - 1 || 1))]))];
+  const start = pr.runKm != null ? Math.max(1, half(pr.runKm * .75)) : OB_START_KM[lv];       // a typed distance sets the starting run length
+  let base = h.avgRun > 0 ? Math.min(start * 3, Math.max(start * .7, h.avgRun * 1.05)) : start;
+  if (pr.obstacle === 'body') base *= .9;
+  base = Math.max(1, base);
+  const kind = pick.map(() => lv === 0 ? 'chill' : 'cardio'), m = pick.length;
+  if (lv >= 1 && m >= 3 || lv >= 2 && m >= 2) kind[m - 1] = 'long';
+  const hardOk = (lv >= 2 || (lv >= 1 && ['strong', 'race', 'distance'].includes(pr.goal))) && m >= 3 && pr.obstacle !== 'burn';
+  let hi = -1;
+  if (hardOk) { hi = Math.floor((m - 1) / 2); kind[hi] = 'hardcore'; }
+  if (lv === 3 && pr.goal === 'race' && m >= 4) { const ti = hi === 1 ? 0 : 1; if (ti !== hi && Math.abs(pick[ti] - pick[hi]) > 1 && kind[ti] === 'cardio') kind[ti] = 'tempo'; }
+  for (let i = 1; i < m; i++) if (pick[i] - pick[i - 1] === 1 && ['hardcore', 'tempo', 'long'].includes(kind[i - 1]) && kind[i] !== 'long') kind[i] = 'chill';
+  if (pr.obstacle === 'burn') kind.forEach((k, i) => { if (k === 'cardio' && i % 2 === 0) kind[i] = 'chill'; });
+  const mult = { chill: .8, cardio: 1, tempo: .9, hardcore: .9, long: 1.5 };
+  if (pr.daysTo !== null && pr.daysTo <= 7) kind.forEach((k, i) => { if (k === 'hardcore' || k === 'tempo') kind[i] = 'cardio'; });   // event this week: nothing hard
+  const kms = kind.map(k => Math.max(1, half(base * mult[k])));
+  const pace = h.pace > 0 ? h.pace : [8, 7, 6.5, 6][lv];                       // a run has to fit the time the runner has: km <= minutes / pace (a long run gets 1.5x)
+  kms.forEach((v, i) => { kms[i] = Math.max(1, half(Math.min(v, pr.minutes / pace * (kind[i] === 'long' ? 1.5 : 1)))); });
+  if (pr.daysTo !== null && pr.daysTo <= 7) kms.forEach((v, i) => { kms[i] = Math.max(1, half(v * .6)); });                 // taper
+  const top = Math.max(0, ...h.weeks);                       // no more than about 15% above the biggest recent week (never below a gentle start)
+  if (top > 0) { const cap = Math.max(top * 1.15, kms.length * 1), sum = kms.reduce((a, v) => a + v, 0); if (sum > cap) kms.forEach((v, i) => { kms[i] = Math.max(1, half(v * cap / sum)); }); }
+  return Array.from({ length: 7 }, (_, d) => { const i = pick.indexOf(d); if (i < 0) return { t: 'rest', km: 0 };
+    return { t: kind[i], km: kms[i] }; });
+}
+function questDay(ws, i) { return ws + i * 86400; }
+function questActual(ws, i) { const a = questDay(ws, i); return walks.filter(w => w.start >= a && w.start < a + 86400 && (w.distance || 0) >= 100).reduce((x, w) => x + w.distance, 0) / 1000; }
+const Q_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], Q_DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const EN_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const EN_MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const Q_FILL = { rest: '#f6f0dc', chill: '#dcefc2', cardio: '#c5e9da', tempo: '#fae8a6', hardcore: '#f9cdb4', long: '#d0def9' };   // soft fills for the calendar, the saturated ones stay in Q_TYPES
+let qAnimate = false, qSel = null;
+const qDate = t => new Date((t + TZ_OFFSET) * 1000);
+const qDayKm = t => walks.filter(w => w.start >= t && w.start < t + 86400 && (w.distance || 0) >= 100).reduce((a, w) => a + w.distance, 0) / 1000;
+function questCal(st, act, today, animate) {
+  const now = qDate(Date.now() / 1000), y = now.getUTCFullYear(), mo = now.getUTCMonth();
+  const first = Date.UTC(y, mo, 1) / 1000 - TZ_OFFSET, lastT = Date.UTC(y, mo + 1, 0) / 1000 - TZ_OFFSET;
+  $('qMonth').textContent = `${EN_MONTH[mo]} ${y}`;
+  $('qCal').querySelector('.qc-dow').innerHTML = Q_DOW.map(d => `<span>${d}</span>`).join('');
+  let rows = '';
+  for (let w = weekStartOf(first); w <= lastT; w += 604800) {
+    const cur = w === st.week;
+    let cells = '';
+    for (let i = 0; i < 7; i++) {
+      const t = w + i * 86400, n = qDate(t).getUTCDate();
+      if (!cur) { cells += `<span class="qc-c off${qDayKm(t) > 0 ? ' ran' : ''}"><b>${n}</b></span>`; continue; }
+      const d = st.days[i], ran = act[i] > 0, isRun = d.t !== 'rest';
+      cells += `<button class="qc-c${ran ? ' done' : ''}${i === today ? ' today' : ''}${i === qSel ? ' sel' : ''}" data-i="${i}" style="--f:${Q_FILL[d.t]}" aria-pressed="${i === qSel}" `
+        + `aria-label="${Q_DAYS[i]} ${n}: ${Q_TYPES[d.t].n}${isRun ? ' ' + d.km + ' km' : ''}${ran ? ', done' : ''}"><b>${n}</b>${ran ? `<small>${act[i].toFixed(1)}</small>` : isRun ? `<small>${d.km % 1 ? d.km.toFixed(1) : d.km}</small>` : ''}</button>`;
+    }
+    rows += `<div class="qc-row${cur ? ' now' : ''}">${cells}</div>`;
+  }
+  $('qGrid').innerHTML = rows;
+  $('qLegend').innerHTML = ['chill', 'cardio', 'tempo', 'hardcore', 'long', 'rest'].map(k => `<span style="--f:${Q_FILL[k]}"><i></i>${Q_TYPES[k].n}</span>`).join('');
+  if (animate && !reduceMotion.matches && $('qGrid').animate) {   // once per visit: the week's band sweeps across, its days land one by one, the other weeks fade in
+    const row = $('qGrid').querySelector('.qc-row.now');
+    $('qGrid').querySelectorAll('.qc-row:not(.now)').forEach(r => r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 200, fill: 'backwards' }));
+    if (row) {
+      row.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 1, fill: 'none' });
+      const band = [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }];
+      try { row.animate(band, { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::before', fill: 'backwards' }); } catch {}
+      row.querySelectorAll('.qc-c').forEach((c, i) => c.animate([{ opacity: 0, transform: 'scale(.55)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 340, delay: 120 + i * 55, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'backwards' }));
+    }
+  }
+}
+// why this session today: the AI's reason when there is one, otherwise a reason built from the week itself
+function questWhy(st, i, act, pr) {
+  const d = st.days[i], prev = i > 0 ? st.days[i - 1] : null, plan = st.days.reduce((a, x) => a + x.km, 0), done = act.reduce((a, v) => a + v, 0);
+  const left = Math.max(0, plan - done).toFixed(1), hard = x => x && ['hardcore', 'tempo', 'long'].includes(x.t), nm = x => Q_TYPES[x.t].n.toLowerCase();
+  if (d.t === 'rest') {
+    if (!pr.days.includes(i)) return "Not one of your free days, so no run is planned.";
+    if (prev && prev.t !== 'rest') return `Recovery after your ${nm(prev)}. Rest is when the training sticks.`;
+    return 'A planned break keeps your weekly distance growing safely.';
+  }
+  if (d.t === 'chill') return hard(prev) ? `Easy effort the day after your ${nm(prev)}: you keep moving while your legs recover.` : `Easy effort builds your base. ${left} km left in this week's plan.`;
+  if (d.t === 'cardio') return `A steady pace builds your aerobic base. ${left} km left in this week's plan.`;
+  if (d.t === 'tempo') return 'Comfortably hard effort to raise your pace, with easy days around it.';
+  if (d.t === 'hardcore') return "This week's hard session. The days around it are easy or rest so you can handle it.";
+  const h = questHistory(st.week);
+  return h.longest > 0 ? `Longest run of the week: ${d.km} km, up from ${h.longest.toFixed(1)} km recently.` : 'Longest run of the week, at an easy pace.';
+}
+function questDetail(st, act, today) {
+  const i = qSel, d = st.days[i], T = Q_TYPES[d.t] || Q_TYPES.rest, ran = act[i] > 0, rest = d.t === 'rest', t = questDay(st.week, i), dd = qDate(t), past = i < today;
+  const v = ran ? act[i] : d.km, right = rest && !ran ? '' : `<b>${v.toFixed(1)}<small> km</small></b>`;
+  const why = i === today ? (d.note || questWhy(st, i, act, questProfile())) : '';
+  const el = $('qDetail');
+  el.className = 'qd' + (ran ? ' ran' : past && !rest ? ' miss' : ''); el.style.setProperty('--f', Q_FILL[d.t]); el.style.setProperty('--c', T.c);
+  el.innerHTML = `<div class="qd-o">${dd.getUTCDate()}</div>`
+    + `<div><div class="qd-day">${Q_DAYS[i]} ${dd.getUTCDate()} ${EN_MON[dd.getUTCMonth()]}${i === today ? '<span class="qd-chip">Today</span>' : ''}</div>`
+    + `<div class="qd-t"><b>${T.n}</b></div>${why ? `<div class="qd-n">${escHtml(why)}</div>` : ''}`
+    + (rest ? '' : `<div class="qd-e" aria-label="Effort ${T.e} of 5">${[1, 2, 3, 4, 5].map(k => `<u class="${k <= T.e ? 'on' : ''}"></u>`).join('')}</div>`) + `</div>`
+    + `<div class="qd-r">${right}</div>`;
+}
+function questDraw() {
+  const st = store.get(qKey());
+  if (!st) return;
+  const ws = st.week, now = Date.now() / 1000, today = Math.floor((now - ws) / 86400), pr = questProfile();
+  if (qSel === null || qSel < 0 || qSel > 6) qSel = Math.max(0, Math.min(6, today));
+  const tag = d => `${d.getUTCDate()} ${EN_MON[d.getUTCMonth()]}`;
+  $('qWeek').textContent = `${st.days.filter(d => d.t !== 'rest').length} runs · ${tag(qDate(ws))} – ${tag(qDate(ws + 6 * 86400))}`;
+  const act = st.days.map((_, i) => questActual(ws, i)), plan = st.days.reduce((a, d) => a + d.km, 0), done = act.reduce((a, v) => a + v, 0);
+  $('qPlan').textContent = plan.toFixed(1) + ' km';
+  $('qDone').textContent = done.toFixed(1) + ' km';
+  const p = plan ? Math.min(1, done / plan) : 0;
+  $('qBar').style.setProperty('--p', p); $('qBar').setAttribute('aria-valuenow', Math.round(p * 100));
+  $('qSrc').textContent = st.source === 'ai' ? 'AI plan' : 'Basic plan';
+  $('qQuiz').hidden = pr.quiz;
+  $('qAdj').disabled = qBusy; $('qAdj').textContent = qBusy ? 'Adjusting…' : 'Adjust plan';
+  questCal(st, act, today, qAnimate); qAnimate = false;
+  questDetail(st, act, today);
+}
+$('qGrid').addEventListener('click', e => { const b = e.target.closest('button.qc-c'); if (b) { qSel = +b.dataset.i; questDraw(); } });
+async function questRefine(manual) {
+  const st = store.get(qKey());
+  if (!st || qBusy || !session) return;
+  qBusy = true; questDraw();
+  const ws = st.week, pr = questProfile(), h = questHistory(ws), now = Date.now() / 1000;
+  try {
+    const r = await postJSON('/api/plan', { week: ws, profile: { level: pr.level, days: pr.days, goal: pr.goal, obstacle: pr.obstacle, ageBand: pr.ageBand, minutes: pr.minutes, runKm: pr.runKm, daysToTarget: pr.daysTo },
+      history: { weeks: h.weeks, runsPerWeek: h.runsPerWeek, longest: h.longest, pace: h.pace }, today: Math.max(0, Math.min(6, Math.floor((now - ws) / 86400))),
+      done: st.days.map((_, i) => questActual(ws, i)), baseline: st.base.map(d => ({ t: d.t, km: d.km })) });
+    const d = r.ok ? await r.json() : {};
+    if (d.source === 'ai' && Array.isArray(d.days) && d.days.length === 7 && d.days.every(x => Q_TYPES[x.t] && Number.isFinite(x.km))) {
+      st.days = d.days.map(x => ({ t: x.t, km: x.km, note: typeof x.note === 'string' ? x.note : '' })); st.source = 'ai'; store.set(qKey(), st);
+    } else if (manual) {
+      questEnsure(true);                                       // no AI answer: rebuild the plan from the latest runs and quiz answers, and say why
+      toast(d.limited ? 'Too many changes today. Plan rebuilt from your latest runs' : !r.ok ? 'Plan rebuilt from your latest runs (AI planning needs the cloud server)'
+        : d.failed ? 'AI did not answer. Plan rebuilt from your latest runs' : 'Plan rebuilt from your latest runs (AI is not set up yet)');
+    }
+  } catch { if (manual) { questEnsure(true); toast('Could not reach the server. Plan rebuilt from your latest runs'); } }
+  qBusy = false;
+  if (tab === 'quests') questDraw();
+}
+function questEnsure(rebuild) {                              // this week's plan: kept in the browser, rebuilt for a new week or new quiz answers
+  const ws = weekStartOf(Date.now() / 1000), pr = questProfile(), ph = JSON.stringify([pr.level, pr.days, pr.goal, pr.obstacle, pr.ageBand, pr.minutes, pr.target, pr.runKm]);
+  let st = store.get(qKey()), fresh = false;
+  if (!st || st.week !== ws || st.ph !== ph || rebuild) {
+    const base = questBaseline(pr, questHistory(ws));
+    st = { week: ws, ph, base, days: base, source: 'rules' }; store.set(qKey(), st); fresh = true;
+  }
+  return { st, fresh };
+}
+function renderQuests(rebuild) {
+  if (!session) return;
+  const { fresh } = questEnsure(rebuild);
+  questDraw(); qxRender();
+  if (fresh) questRefine(false);                             // a new week or new answers: ask the AI once, quietly
+}
+
+// ---- Daily quest (1) and weekly challenges (2). The rules make them from this week's plan, the cloud AI tunes the targets and titles.
+// Finishing one gives XP into the lifetime level; the daily quest keeps a streak (shown on Home). All of it is measured from the saved walks. ----
+const QX_XP = { daily: 50, weekly: [100, 150] };
+const QX_MILES = [[3, 50], [7, 100], [14, 200], [30, 500], [60, 800], [100, 1500], [200, 2500], [365, 5000]];
+// the flame heats up and changes colour with the streak (outer, middle, core, number, card glow, size)
+const STREAK_TIERS = [
+  { min: 1,   name: 'Ember',      c: ['#f08a3c', '#ffb347', '#fff3c4'], n: '#ffc36b', g: 'rgba(240,138,60,.34)', s: .9 },
+  { min: 3,   name: 'Spark',      c: ['#f5a623', '#ffd23f', '#fff6c8'], n: '#ffd95e', g: 'rgba(245,166,35,.36)', s: .94 },
+  { min: 7,   name: 'Blaze',      c: ['#e8452c', '#ff8a3d', '#ffe0a8'], n: '#ff9a62', g: 'rgba(232,69,44,.38)', s: .98 },
+  { min: 14,  name: 'Inferno',    c: ['#c4161c', '#f0432a', '#ffb199'], n: '#ff7a63', g: 'rgba(196,22,28,.42)', s: 1.02 },
+  { min: 30,  name: 'Magenta',    c: ['#d6247b', '#ff5fa2', '#ffd1e6'], n: '#ff86b8', g: 'rgba(214,36,123,.42)', s: 1.06 },
+  { min: 60,  name: 'Violet',     c: ['#7a3df0', '#b07bff', '#ecdcff'], n: '#c9a6ff', g: 'rgba(122,61,240,.45)', s: 1.09 },
+  { min: 100, name: 'Blue',       c: ['#1f6fe8', '#4fa8ff', '#d9efff'], n: '#7cc0ff', g: 'rgba(31,111,232,.45)', s: 1.12 },
+  { min: 200, name: 'White-hot',  c: ['#0fb5c9', '#6ee8f2', '#ffffff'], n: '#8ff0f7', g: 'rgba(15,181,201,.45)', s: 1.14 },
+  { min: 365, name: 'Legend',     c: ['#e6a800', '#ffd84a', '#fff9d6'], n: '#ffe27a', g: 'rgba(230,168,0,.5)', s: 1.16 },
+];     // streak days -> bonus XP, paid once
+const dayStartOf = t => Math.floor((t + TZ_OFFSET) / 86400) * 86400 - TZ_OFFSET;
+const qxKey = () => 'qx:' + (session ? session.email : '');
+const qxLoad = () => { const v = store.get(qxKey()); return v && v.awards ? v : { awards: {}, days: {}, gen: null }; };
+const qxXp = () => Object.values(qxLoad().awards).reduce((a, v) => a + v, 0);
+let qxBusy = false;
+function qxLabel(q, rest) {
+  return q.type === 'distance' ? (rest ? `Easy ${q.target} km walk or jog` : `Cover ${q.target} km today`) : q.type === 'minutes' ? `Keep moving for ${q.target} minutes`
+    : q.type === 'weekKm' ? `${q.target} km this week` : q.type === 'weekDays' ? `Run on ${q.target} days this week` : `One run of ${q.target} km`;
+}
+function qxValue(q, day, ws) {
+  const inR = (a, b) => walks.filter(w => w.start >= a && w.start < b && (w.distance || 0) >= 100), dayR = inR(day, day + 86400), weekR = inR(ws, ws + 604800);
+  if (q.type === 'distance') return dayR.reduce((a, w) => a + w.distance, 0) / 1000;
+  if (q.type === 'minutes') return dayR.reduce((a, w) => a + (w.duration || 0), 0) / 60;
+  if (q.type === 'weekKm') return weekR.reduce((a, w) => a + w.distance, 0) / 1000;
+  if (q.type === 'weekDays') return new Set(weekR.filter(w => w.distance >= 500).map(w => dayStartOf(w.start))).size;
+  return Math.max(0, ...weekR.map(w => w.distance / 1000));          // longRun: the longest single run this week
+}
+const qxUnit = q => q.type === 'minutes' ? 'min' : q.type === 'weekDays' ? (q.target === 1 ? 'day' : 'days') : 'km';
+const qxFmt = (q, v) => q.type === 'minutes' || q.type === 'weekDays' ? String(Math.floor(v)) : v.toFixed(1);
+function qxBaseline(pl, pr, today) {
+  const d = pl.days[Math.max(0, Math.min(6, today))], lv = pr.level;
+  const daily = d.t === 'rest' ? { type: 'distance', target: [1, 1.5, 2, 3][lv] }
+    : d.t === 'tempo' || d.t === 'hardcore' ? { type: 'minutes', target: [15, 20, 25, 30][lv] } : { type: 'distance', target: Math.max(1, d.km) };
+  const planKm = pl.days.reduce((a, x) => a + x.km, 0), runDays = pl.days.filter(x => x.t !== 'rest').length, longest = Math.max(0, ...pl.days.map(x => x.km));
+  const w1 = { type: 'weekKm', target: Math.max(3, half(planKm)) };
+  const w2 = pl.days.some(x => x.t === 'long') ? { type: 'longRun', target: Math.max(2, half(longest)) } : { type: 'weekDays', target: Math.max(2, runDays) };
+  return { daily, weekly: [w1, w2], rest: d.t === 'rest', todayPlan: { t: d.t, km: d.km } };
+}
+function qxEnsure() {
+  const x = qxLoad(), now = Date.now() / 1000, day = dayStartOf(now), ws = weekStartOf(now), today = Math.floor((now - ws) / 86400);
+  const pl = questEnsure(false).st, pr = questProfile(), h = questHistory(ws), base = qxBaseline(pl, pr, today);
+  const g = x.gen || (x.gen = { day: 0, week: 0, tried: {} });
+  if (g.week !== ws) { g.week = ws; g.weekly = base.weekly.map((q, i) => ({ ...q, title: qxLabel(q), xp: QX_XP.weekly[i], src: 'rules' })); g.tried.w = false; }
+  if (g.day !== day) { g.day = day; g.daily = { ...base.daily, title: qxLabel(base.daily, base.rest), xp: QX_XP.daily, src: 'rules', rest: base.rest }; g.tried.d = false; }
+  store.set(qxKey(), x);
+  return { x, g, pl, pr, h, base, ws, day, today };
+}
+function qxEval(c) {                                       // award XP the first time a quest is complete, and mark the day for the streak
+  const { x, g, ws, day } = c, got = [];
+  const check = (q, id, name) => {
+    if (x.awards[id] || qxValue(q, day, ws) < q.target - 1e-9) return;
+    x.awards[id] = q.xp; got.push(`+${q.xp} XP · ${name}`); if (id[0] === 'd') x.days[day] = 1;
+  };
+  check(g.daily, 'd' + day, 'Daily quest done');
+  g.weekly.forEach((q, i) => check(q, 'w' + ws + i, 'Weekly challenge done'));
+  const sk = qxStreak(x, day);
+  for (const [n, pts] of QX_MILES) if (sk >= n && !x.awards['s' + n]) { x.awards['s' + n] = pts; got.push(`+${pts} XP · ${n}-day streak!`); }
+  if (got.length) { store.set(qxKey(), x); toast(got[0]); }
+}
+function qxStreak(x, day) {
+  let n = 0, d = x.days[day] ? day : day - 86400;          // today still open: yesterday's run keeps the streak alive
+  while (x.days[d]) { n++; d -= 86400; }
+  return n;
+}
+const qxDots = (x, day) => [6, 5, 4, 3, 2, 1, 0].map(i => `<i class="${x.days[day - i * 86400] ? 'on' : ''}${i === 0 ? ' now' : ''}"></i>`).join('');
+let qEnter = false;
+function qxEnter() {                                       // the page arrives: the bar drops in, the ring fills as its dot rides round, the week lights up, the sheet rises
+  if (reduceMotion.matches || !Element.prototype.animate) return;
+  const ease = 'cubic-bezier(.2,.8,.2,1)', pop = 'cubic-bezier(.3,1.6,.5,1)', root = $('questView');
+  root.querySelector('.tb').animate([{ transform: 'translateY(-100%)' }, { transform: 'none' }], { duration: 380, easing: ease });
+  $('qxDaily').animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 90, easing: ease, fill: 'backwards' });
+  const rp = root.querySelector('.qx-daily .rp'), rd = root.querySelector('.qx-daily .rd');
+  if (rp) {
+    const [a, b] = rp.getAttribute('stroke-dasharray').split(' ').map(Number), p = b ? a / b : 0;
+    rp.animate([{ strokeDasharray: `0 ${b}` }, { strokeDasharray: `${a} ${b}` }], { duration: 900, delay: 350, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'backwards' });
+    if (rd) { rd.style.transformBox = 'view-box'; rd.style.transformOrigin = '50% 50%'; rd.animate([{ transform: `rotate(${-p * 360}deg)` }, { transform: 'rotate(0deg)' }], { duration: 900, delay: 350, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'backwards' }); }
+  }
+  root.querySelectorAll('.qwd i').forEach((el, i) => el.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 320, delay: 600 + i * 55, easing: pop, fill: 'backwards' }));
+  root.querySelector('.qv-sheet').animate([{ opacity: 0, transform: 'translateY(44px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 260, easing: ease, fill: 'backwards' });
+  root.querySelectorAll('.qr .rp').forEach((el, i) => { const [a, b] = el.getAttribute('stroke-dasharray').split(' ').map(Number); el.animate([{ strokeDasharray: `0 ${b}` }, { strokeDasharray: `${a} ${b}` }], { duration: 700, delay: 800 + i * 120, easing: ease, fill: 'backwards' }); });
+  root.querySelector('.qv-lv').animate([{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 300, delay: 300, easing: pop, fill: 'backwards' });
+}
+function qxRing(p, size, center, sub, done) {              // a progress ring with the lime dot riding its head
+  const r = 42, C = 2 * Math.PI * r, a = -Math.PI / 2 + 2 * Math.PI * p, sw = size > 60 ? 10 : 9;
+  return `<span class="ring${size > 60 ? '' : ' sm'}${done ? ' done' : ''}" style="width:${size > 60 ? 108 : 46}px;height:${size > 60 ? 108 : 46}px"><svg viewBox="0 0 100 100" aria-hidden="true">`
+    + `<circle class="rt" cx="50" cy="50" r="${r}" stroke-width="${sw}"/><circle class="rp" cx="50" cy="50" r="${r}" stroke-width="${sw}" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>`
+    + (p > 0 && p < 1 || p === 0 ? `<circle class="rd" cx="${(50 + r * Math.cos(a)).toFixed(1)}" cy="${(50 + r * Math.sin(a)).toFixed(1)}" r="${size > 60 ? 7 : 8}"/>` : '')
+    + `</svg><span class="ring-c"><b>${center}</b>${sub ? `<small>${sub}</small>` : ''}</span></span>`;
+}
+function qxRender() {
+  if (!session) return;
+  const c = qxEnsure(); qxEval(c);
+  const { x, g, ws, day } = c, streak = qxStreak(x, day), dq = g.daily, dv = qxValue(dq, day, ws), ddone = !!x.awards['d' + day];
+  // Home: the streak card
+  const hoursLeft = (day + 86400 - Date.now() / 1000) / 3600, dow = i => Q_DOW[(qDate(day - i * 86400).getUTCDay() + 6) % 7];
+  const tier = [...STREAK_TIERS].reverse().find(t => streak >= t.min), hs = $('hmSt');
+  hs.className = 'hm-st ' + (ddone ? 'lit' : streak > 0 ? 'risk' : 'cold') + (tier && tier.min >= 365 ? ' legend' : '');
+  if (tier) { hs.style.setProperty('--f1', tier.c[0]); hs.style.setProperty('--f2', tier.c[1]); hs.style.setProperty('--f3', tier.c[2]); hs.style.setProperty('--fn', tier.n); hs.style.setProperty('--fg', tier.g.replace(/[\d.]+\)$/, '.2)')); hs.style.setProperty('--fs', tier.s); }
+  else ['--f1', '--f2', '--f3', '--fn', '--fg', '--fs'].forEach(k => hs.style.removeProperty(k));
+  $('stTier').textContent = tier ? `${tier.name} flame` : 'No flame yet';
+  document.querySelector('.st-num').classList.toggle('big', streak >= 1000);
+  $('dqStreak').textContent = streak; $('dqTitle').textContent = dq.title; $('dqXp').textContent = ddone ? 'Earned' : `+${dq.xp} XP`;
+  $('stMsg').textContent = ddone ? `Locked in for today. Come back tomorrow for day ${streak + 1}.` : streak > 0 ? `Don't lose your ${streak}-day streak. Finish today's quest.` : 'Light your flame: finish a quest today to start a streak.';
+  const p = Math.min(1, dv / dq.target);
+  $('dqBar').style.setProperty('--p', p); $('dqBar').setAttribute('aria-valuenow', Math.round(p * 100));
+  $('dqVal').textContent = `${qxFmt(dq, Math.min(dv, dq.target))} / ${dq.target} ${qxUnit(dq)}`;
+  $('stReset').textContent = ddone ? '' : hoursLeft < 1 ? `${Math.max(1, Math.round(hoursLeft * 60))} min left` : `${Math.floor(hoursLeft)}h left today`;
+  $('stReset').classList.toggle('hot', !ddone && hoursLeft < 4);
+  const flameSm = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.2c.5 3.2-1.2 4.8-2.7 6.5C8.2 10.4 7 12 7 14.4a5 5 0 0 0 10 0c0-2-.9-3.4-1.8-4.6.1 1.4-.4 2.4-1.2 3 .6-3.3-.2-7.9-1.6-10.6z"/></svg>';
+  $('dqDays').innerHTML = [6, 5, 4, 3, 2, 1, 0].map(i => `<div class="sk${x.days[day - i * 86400] ? ' on' : ''}${i === 0 ? ' now' : ''}"><i>${flameSm}</i><span>${dow(i)}</span></div>`).join('');
+  const nxt = QX_MILES.find(m => m[0] > streak), prv = [...QX_MILES].reverse().find(m => m[0] <= streak), from = prv ? prv[0] : 0;
+  const nt = nxt && STREAK_TIERS.find(t => t.min === nxt[0]);
+  $('stNext').textContent = nxt ? `Next: ${nt ? nt.name + ' flame at ' : ''}${nxt[0]} days · +${nxt[1]} XP` : 'Legend flame. Keep it alive.';
+  $('stNextVal').textContent = nxt ? `${streak} / ${nxt[0]}` : '';
+  $('stNextBar').style.setProperty('--p', nxt ? (streak - from) / (nxt[0] - from) : 1);
+  // Quests page
+  if (tab === 'quests') {
+    const flame = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.2c.5 3.2-1.2 4.8-2.7 6.5C8.2 10.4 7 12 7 14.4a5 5 0 0 0 10 0c0-2-.9-3.4-1.8-4.6.1 1.4-.4 2.4-1.2 3 .6-3.3-.2-7.9-1.6-10.6z"/></svg>';
+    const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const left = h => h >= 1 ? `${Math.floor(h)}h` : `${Math.max(1, Math.round(h * 60))}m`;
+    const hoursLeft = (day + 86400 - Date.now() / 1000) / 3600, weekLeft = (ws + 604800 - Date.now() / 1000) / 3600;
+    { const xp = xpOf(walks) + qxXp(), L = lvlAt(xp), span = lvlMin(L + 1) - lvlMin(L); $('qvLv').innerHTML = `<b>LV ${L}</b>${xp - lvlMin(L)} / ${span} XP` }
+    $('qxDaily').innerHTML = `<div class="qx-hd"><span>Daily quest${ddone ? '' : ' · resets in ' + left(hoursLeft)}</span><span class="flame">${flame.replace('<svg', '<svg')}<b class="num">${streak}</b> day streak</span></div>`
+      + `<div class="qx-main">${qxRing(p, 100, `${qxFmt(dq, Math.min(dv, dq.target))}`, `of ${dq.target} ${qxUnit(dq)}`)}`
+      + `<div class="qx-t"><b class="qx-title">${escHtml(dq.title)}</b><div class="qx-xp"><span class="xp-pill">${ddone ? 'Done +' : '+'}${dq.xp} XP</span></div></div></div>`
+      + `<div class="qx-week" aria-label="Last 7 days">${[6, 5, 4, 3, 2, 1, 0].map(i => `<div class="qwd${x.days[day - i * 86400] ? ' on' : ''}${i === 0 ? ' now' : ''}"><i>${x.days[day - i * 86400] ? check : ''}</i>${dow(i)}</div>`).join('')}</div>`;
+    $('qxReset').textContent = `Resets in ${weekLeft >= 24 ? Math.floor(weekLeft / 24) + 'd ' + Math.floor(weekLeft % 24) + 'h' : left(weekLeft)}`;
+    $('qxWeekly').innerHTML = g.weekly.map((q, i) => {
+      const v = qxValue(q, day, ws), done = !!x.awards['w' + ws + i], pp = Math.min(1, v / q.target);
+      return `<div class="qr${done ? ' done' : ''}">${qxRing(pp, 46, done ? check : Math.round(pp * 100) + '%', '', done)}`
+        + `<div class="qr-t"><b>${escHtml(q.title)}</b><span class="num">${qxFmt(q, Math.min(v, q.target))} / ${q.target} ${qxUnit(q)}</span></div>`
+        + `<span class="xp-pill">${done ? 'Earned' : '+' + q.xp + ' XP'}</span></div>`;
+    }).join('');
+  }
+  if (tab === 'quests' && qEnter) { qEnter = false; qxEnter(); }
+  qxRefine(c);
+}
+async function qxRefine(c) {                               // once per new day / new week: let the AI tune the targets and titles
+  const { x, g, pl, pr, h, base, ws, day } = c;
+  if (qxBusy || !session || (g.tried.d && g.tried.w)) return;
+  qxBusy = true; const wantD = !g.tried.d, wantW = !g.tried.w; g.tried.d = g.tried.w = true; store.set(qxKey(), x);
+  try {
+    const r = await postJSON('/api/quests', { profile: { level: pr.level, goal: pr.goal, obstacle: pr.obstacle, ageBand: pr.ageBand },
+      history: { weeks: h.weeks, runsPerWeek: h.runsPerWeek, longest: h.longest }, todayPlan: base.todayPlan,
+      weekDoneKm: qxValue({ type: 'weekKm' }, day, ws), baseline: { daily: base.daily, weekly: base.weekly } });
+    const d = r.ok ? await r.json() : {};
+    if (d.source === 'ai' && d.daily && Array.isArray(d.weekly)) {
+      const x2 = qxLoad(), g2 = x2.gen;
+      const tune = (q, n) => { if (n && n.type === q.type && n.target > 0 && typeof n.title === 'string' && n.title) { q.target = n.target; q.title = n.title; q.src = 'ai'; } };
+      if (g2 && g2.day === day && wantD && !x2.awards['d' + day]) tune(g2.daily, d.daily);
+      if (g2 && g2.week === ws && wantW) g2.weekly.forEach((q, i) => { if (!x2.awards['w' + ws + i]) tune(q, d.weekly[i]); });
+      store.set(qxKey(), x2);
+    }
+  } catch {}
+  qxBusy = false;
+  if (session) { const c2 = qxEnsure(); qxEval(c2); qxRender(); }
+}
+$('hmDq').onclick = () => setTab('quests');
+
+// ---- "Adjust plan": a short form (goal, fitness now, free days, time, event date, what stops you); the answers are saved and the AI rebuilds the week ----
+const PL_GOALS = [['start', 'Start running'], ['health', 'Stay healthy'], ['strong', 'Get stronger'], ['distance', 'Go further'], ['race', 'Prepare for a race']];
+const PL_LEVELS = ['Never ran', '1–2 km', '5 km', '10 km+'], PL_KMS = [0, 1.5, 5, 10], PL_TIMES = [20, 30, 45, 60];
+const plLevelOf = km => km <= 0 ? 0 : km < 3.5 ? 1 : km < 7.5 ? 2 : 3;     // a typed distance still maps to one of the four levels
+const PL_OBST = [['body', 'Time or body'], ['burn', 'Burnout'], ['alone', 'Running alone'], ['other', 'Nothing much']];
+let pl = null;
+function plDraw() {
+  $('plGoal').innerHTML = PL_GOALS.map(g => `<button type="button" class="pl-chip" role="radio" aria-checked="${pl.goal === g[0]}" data-v="${g[0]}">${g[1]}</button>`).join('');
+  $('plLevel').innerHTML = PL_LEVELS.map((t, i) => `<button type="button" role="radio" aria-checked="${pl.runKm === PL_KMS[i]}" data-v="${i}">${t}</button>`).join('');
+  $('plDays').innerHTML = Q_DOW.map((d, i) => `<button type="button" class="pl-d" aria-pressed="${pl.days.includes(i)}" aria-label="${Q_DAYS[i]}" data-v="${i}">${d}</button>`).join('');
+  $('plTime').innerHTML = PL_TIMES.map(m => `<button type="button" role="radio" aria-checked="${pl.minutes === m}" data-v="${m}">${m === 60 ? '60+' : m} min</button>`).join('');
+  $('plKm').value = PL_KMS.includes(pl.runKm) ? '' : pl.runKm; $('plMin').value = PL_TIMES.includes(pl.minutes) ? '' : pl.minutes;
+  $('plObst').innerHTML = PL_OBST.map(o => `<button type="button" class="pl-chip" role="radio" aria-checked="${pl.obst === o[0]}" data-v="${o[0]}">${o[1]}</button>`).join('');
+}
+function openPlanForm() {
+  const pr = questProfile(), o = (session && store.get('onb:' + session.email)) || {};
+  pl = { goal: pr.goal, level: pr.level, days: [...pr.days], minutes: pr.minutes, runKm: pr.runKm != null ? pr.runKm : PL_KMS[pr.level], obst: o.obstacle || pr.obstacle || 'other' };
+  $('plDate').value = pr.target; $('plDate').min = qDate(Date.now() / 1000).toISOString().slice(0, 10);
+  $('plErr').textContent = ''; plDraw();
+  if (!$('planDlg').open) $('planDlg').showModal();
+}
+for (const id of ['plGoal', 'plLevel', 'plTime', 'plObst', 'plDays']) $(id).addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  const v = b.dataset.v;
+  if (id === 'plGoal') pl.goal = v; else if (id === 'plLevel') { pl.level = +v; pl.runKm = PL_KMS[+v]; } else if (id === 'plTime') pl.minutes = +v; else if (id === 'plObst') pl.obst = v;
+  else pl.days = pl.days.includes(+v) ? pl.days.filter(d => d !== +v) : [...pl.days, +v].sort((a, c) => a - c);
+  $('plErr').textContent = ''; plDraw();
+});
+$('plKm').addEventListener('input', () => { const v = parseFloat($('plKm').value); if (Number.isFinite(v) && v >= 0 && v <= 60) { pl.runKm = Math.round(v * 2) / 2; pl.level = plLevelOf(pl.runKm); $('plLevel').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-checked', String(pl.runKm === PL_KMS[i]))); $('plErr').textContent = ''; } });
+$('plMin').addEventListener('input', () => { const v = parseInt($('plMin').value, 10); if (Number.isFinite(v) && v >= 10 && v <= 180) { pl.minutes = v; $('plTime').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(pl.minutes === +b.dataset.v))); $('plErr').textContent = ''; } });
+$('plClose').onclick = () => $('planDlg').close();
+$('planDlg').addEventListener('click', e => { if (e.target === $('planDlg')) $('planDlg').close(); });
+$('plForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!pl.days.length) { $('plErr').textContent = 'Pick at least one day you can run'; return; }
+  const typedKm = $('plKm').value.trim(), typedMin = $('plMin').value.trim();
+  if (typedKm !== '' && !(+typedKm >= 0 && +typedKm <= 60)) { $('plErr').textContent = 'Distance must be between 0 and 60 km'; return; }
+  if (typedMin !== '' && !(+typedMin >= 10 && +typedMin <= 180)) { $('plErr').textContent = 'Time must be between 10 and 180 minutes'; return; }
+  const o = store.get('onb:' + session.email) || {};
+  Object.assign(o, { level: pl.level, runKm: pl.runKm, days: pl.days, goal: pl.goal, obstacle: pl.obst, minutes: pl.minutes, target: $('plDate').value || '', plan: true });
+  store.set('onb:' + session.email, o);
+  const x = qxLoad(); if (x.gen) { x.gen.week = 0; x.gen.day = 0; } store.set(qxKey(), x);       // the quests follow the new plan
+  $('plSave').disabled = true; $('plSave').textContent = 'Building your plan…';
+  questEnsure(true); questDraw();
+  await questRefine(true);
+  $('plSave').disabled = false; $('plSave').textContent = 'Update plan';
+  $('planDlg').close(); qxRender();
+  if ((store.get(qKey()) || {}).source === 'ai') toast('Plan updated by AI');
+});
+$('qAdj').onclick = () => openPlanForm();
+
+$('qQuiz').onclick = () => showOnboard();
+
+// ---- Club: five preset park clubs. One club at a time; the club's km this month (all its runners, Thailand month) ranks the clubs; members get a shared group chat. ----
+let cl = { data: null, tab: 'chat', msgs: [], last: 0, timer: 0, members: null, area: 'All', err: '' };
+const clMine = () => cl.data && cl.data.mine ? cl.data.clubs.find(c => c.id === cl.data.mine) : null;
+const crest = (c, size) => `<span class="crest" style="--c:${c.color};width:${size}px;height:${size}px;font-size:${Math.round(size * .36)}px">${c.abbr}</span>`;
+const clTime = t => { const d = qDate(t); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+const clReset = r => { const h = (r - Date.now() / 1000) / 3600; return `Resets in ${h >= 24 ? Math.floor(h / 24) + 'd ' + Math.floor(h % 24) + 'h' : Math.max(1, Math.floor(h)) + 'h'}`; };
+function clStop() { clearInterval(cl.timer); cl.timer = 0; }
+async function clFetch() {
+  try {
+    const r = await api('/api/clubs');
+    if (r.status === 404) { cl.err = 'Clubs need the cloud server. Sign in on the cloud version of RUNO to use them.'; return false; }
+    if (!r.ok) throw new Error(r.status);
+    cl.data = await r.json(); cl.err = ''; return true;
+  } catch { cl.err = 'Could not load clubs. Check your connection and try again.'; return false; }
+}
+async function renderClub() {
+  if (!session) return;
+  qEnterClub = true;
+  if (!cl.data) $('clBody').innerHTML = '<div class="cl-none">Loading clubs…</div>';
+  await clFetch();
+  clDraw();
+}
+let qEnterClub = false;
+function clRankCard(title) {
+  const rows = cl.data.clubs.map(c => `<div class="cl-row${c.joined ? ' me' : ''}"><span class="cl-pos num">${c.rank}</span>${crest(c, 40)}<div class="cl-n"><b>${escHtml(c.name)}</b><small>${c.area} · ${c.members} runner${c.members === 1 ? '' : 's'}</small></div><span class="cl-km num">${c.km.toFixed(1)}<small> km</small></span></div>`).join('');
+  return `<div class="cl-card"><div class="cl-ch"><b>${title}</b><span>${clReset(cl.data.resets)}</span></div>${rows}</div>`;
+}
+function clDraw() {
+  const body = $('clBody');
+  body.classList.toggle('cl-solo', !cl.data || !clMine());      // no club (or no data): the one card sits in the middle
+  if (!cl.data) { body.innerHTML = `<div class="cl-empty"><h2>Club</h2><p>${escHtml(cl.err)}</p><button class="cl-cta" id="clRetry">Try again</button></div>`; clStop(); return; }
+  $('clReset').textContent = clReset(cl.data.resets);
+  const mine = clMine();
+  if (!mine) {
+    clStop();
+    body.innerHTML = `<div class="cl-empty"><img src="img/panda-think.webp" width="150" height="173" alt=""><h2>Run with a crew</h2><p>Join a park club, climb the club ranking and chat with runners near you.</p><button class="cl-cta" id="clFind">Find a club</button></div>`;
+    return;
+  }
+  const sorted = cl.data.clubs, above = mine.rank > 1 ? sorted[mine.rank - 2] : null, below = mine.rank === 1 ? sorted[1] : null;
+  const gap = above ? `${(above.km - mine.km).toFixed(1)} km behind ${escHtml(above.name)}` : below ? (mine.km > below.km ? `You lead ${escHtml(below.name)} by ${(mine.km - below.km).toFixed(1)} km` : 'Be the first to run for the club this month') : '';
+  const p = above ? (above.km > 0 ? Math.min(1, mine.km / above.km) : 0) : mine.km > 0 ? 1 : 0;
+  body.style.setProperty('--c', mine.color);
+  body.innerHTML = `<div class="cl-hero" style="--c:${mine.color}"><div class="cl-hd">${crest(mine, 48)}<div><b>${escHtml(mine.name)}</b><span>${escHtml(mine.en)} · ${mine.area}</span></div><button class="cl-sw" id="clFind">Find club</button></div>`
+    + `<div class="cl-stats"><div><span>This month</span><b class="num" id="clKm">${mine.km.toFixed(1)}<small> km</small></b></div><div><span>Club rank</span><b class="num">#${mine.rank}<small> of ${sorted.length}</small></b></div><div><span>Runners</span><b class="num">${mine.members}</b></div></div>`
+    + `<div class="cl-gap">${gap}<div class="cl-bar"><i style="--p:${p}"></i></div></div><button class="cl-leave" id="clLeave">Leave club</button></div>`
+    + `<div class="cl-seg" role="tablist" aria-label="Club sections">${[['chat', 'Chat'], ['rank', 'Ranking'], ['runners', 'Runners']].map(t => `<button role="tab" data-t="${t[0]}" aria-selected="${cl.tab === t[0]}">${t[1]}</button>`).join('')}</div>`
+    + `<div id="clSec"></div>`;
+  clSection();
+  if (qEnterClub) { qEnterClub = false; clEnter(); }
+}
+async function clSection() {
+  const sec = $('clSec'), mine = clMine();
+  if (!sec || !mine) return;
+  if (cl.tab !== 'chat') clStop();
+  if (cl.tab === 'rank') { sec.innerHTML = clRankCard('Club ranking'); return; }
+  if (cl.tab === 'runners') {
+    sec.innerHTML = '<div class="cl-card"><div class="cl-none">Loading runners…</div></div>';
+    try {
+      const r = await api(`/api/clubs/${mine.id}/members`); const d = r.ok ? await r.json() : { members: [] };
+      if (cl.tab !== 'runners') return;
+      sec.innerHTML = `<div class="cl-card"><div class="cl-ch"><b>Runners this month</b><span>${clReset(cl.data.resets)}</span></div>` + (d.members.length ? d.members.map(m => `<div class="cl-row run${m.me ? ' me' : ''}"><span class="cl-pos num">${m.rank}</span><span class="cl-av">${escHtml([...m.name][0] || '?')}</span><div class="cl-n"><b>${escHtml(m.name)}</b><small>LV ${m.me ? lvlAt(xpOf(walks) + qxXp()) : m.lv}</small></div><span class="cl-km num">${m.km.toFixed(1)}<small> km</small></span></div>`).join('') : '<div class="cl-none">No runners yet.</div>') + '</div>';
+    } catch { sec.innerHTML = '<div class="cl-card"><div class="cl-none">Could not load runners.</div></div>'; }
+    return;
+  }
+  sec.innerHTML = `<div class="cl-chat" id="clChat" style="--c:${mine.color}"></div><form class="cl-send" id="clSend" style="--c:${mine.color}"><input class="au-field" id="clText" maxlength="300" autocomplete="off" placeholder="Message ${escHtml(mine.name)}" aria-label="Message"><button aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg></button></form>`;
+  cl.msgs = []; cl.last = 0; clChatDraw(true);
+  await clPoll(true);
+  clStop(); cl.timer = setInterval(() => { if (!document.hidden && tab === 'club' && cl.tab === 'chat') clPoll(false); }, 3000);
+}
+function clChatDraw(stick) {
+  const box = $('clChat'); if (!box) return;
+  const near = !stick && ($('clubView').scrollHeight - $('clubView').scrollTop - $('clubView').clientHeight) < 260;
+  box.innerHTML = cl.msgs.length ? cl.msgs.map(m => `<div class="cm${m.me ? ' me' : ''}"><div class="cm-b">${m.me ? '' : `<span class="cm-n">${escHtml(m.name)}<i>LV ${m.lv}</i></span>`}<p>${escHtml(m.text)}</p><time>${clTime(m.t)}</time></div></div>`).join('')
+    : '<div class="cl-none">No messages yet.<br>Say hi to your club.</div>';
+  if (stick || near) { const v = $('clubView'); v.scrollTop = v.scrollHeight; requestAnimationFrame(() => { v.scrollTop = v.scrollHeight; }); }
+}
+async function clPoll(first) {
+  const mine = clMine(); if (!mine || cl.tab !== 'chat') return;
+  try {
+    const r = await api(`/api/clubs/${mine.id}/chat${cl.last ? '?since=' + cl.last : ''}`);
+    if (!r.ok) return;
+    const d = await r.json();
+    if (!$('clChat') || mine.id !== (clMine() || {}).id) return;
+    const fresh = d.messages.filter(m => !cl.msgs.some(x => x.seq === m.seq));
+    if (fresh.length || first) { cl.msgs = cl.msgs.concat(fresh); cl.last = d.last || cl.last; clChatDraw(first); }
+  } catch {}
+}
+async function clSend(text) {
+  const mine = clMine(); if (!mine) return;
+  try {
+    const r = await postJSON(`/api/clubs/${mine.id}/chat`, { text });
+    if (r.status === 429) return toast('Slow down a little');
+    if (!r.ok) return toast('Message not sent');
+    const d = await r.json();
+    if (!cl.msgs.some(x => x.seq === d.message.seq)) cl.msgs.push(d.message);
+    cl.last = Math.max(cl.last, d.message.seq); clChatDraw(true);
+  } catch { toast('Message not sent'); }
+}
+function clEnter() {                                       // the club arrives: the bar drops in, the hero rises, the km count up
+  if (reduceMotion.matches || !Element.prototype.animate) return;
+  const ease = 'cubic-bezier(.2,.8,.2,1)', root = $('clubView');
+  root.querySelector('.tb').animate([{ transform: 'translateY(-100%)' }, { transform: 'none' }], { duration: 380, easing: ease });
+  const hero = root.querySelector('.cl-hero'); if (hero) hero.animate([{ opacity: 0, transform: 'translateY(16px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 90, easing: ease, fill: 'backwards' });
+  const mine = clMine(), km = $('clKm'); if (km && mine) countUp(km, () => mine.km, 1, '', 250, 800), km.insertAdjacentHTML('beforeend', '<small> km</small>');
+  const bar = root.querySelector('.cl-bar i'); if (bar) bar.animate([{ transform: 'scaleX(0)', transformOrigin: 'left' }, { transform: 'scaleX(1)', transformOrigin: 'left' }], { duration: 700, delay: 450, easing: ease, fill: 'backwards' });
+}
+// ---- Find a club (full page) and the club page ----
+// Photo, line and position for each preset club (the server owns the numbers; the pictures live here).
+// thungnachaei has no photo yet and no verified position, so it gets a drawn field and no distance.
+const FIELD_ART = `url('data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe7f3"/><stop offset="1" stop-color="#f4f1d8"/></linearGradient></defs><rect width="160" height="90" fill="url(#s)"/><circle cx="118" cy="22" r="10" fill="#fff6c8"/><path d="M0 46Q40 36 80 44T160 40V90H0Z" fill="#9ccc65"/><path d="M0 58Q50 50 100 57T160 54V90H0Z" fill="#7cb342"/><path d="M0 70Q60 63 110 69T160 67V90H0Z" fill="#558b2f"/><path d="M0 80Q70 75 160 79V90H0Z" fill="#33691e"/></svg>')}')`;
+const CLUB_ART = {
+  lumphini: { img: 'img/clubs/lumphini.webp', lat: 13.7314, lon: 100.5414, desc: 'A loop around the lake in the middle of Bangkok.', credit: 'Photo: Supanut Arunoprayote, CC BY 4.0' },
+  benjakitti: { img: 'img/clubs/benjakitti.webp', lat: 13.7243, lon: 100.5583, desc: 'Lakeside path with the city skyline across the water.', credit: 'Photo: Slyronit, CC BY-SA 4.0' },
+  rotfai: { img: 'img/clubs/rotfai.webp', lat: 13.8013, lon: 100.5526, desc: 'Flat, shaded paths in the north of Bangkok, next to Chatuchak.', credit: 'Photo: Supanut Arunoprayote, CC BY 4.0 (Chatuchak Park, next door)' },
+  bangsaen: { img: 'img/clubs/bangsaen.webp', lat: 13.2917, lon: 100.9133, desc: 'Run the shoreline under the palms at Bangsaen.', credit: 'Photo: Slyronit, CC BY-SA 4.0' },
+  thungnachaei: { img: null, lat: null, lon: null, desc: 'Open space for easy runs in Chonburi.', credit: '' },
+};
+const clArt = c => CLUB_ART[c.id] || { img: null, desc: '', credit: '' };
+const clBg = c => { const a = clArt(c); return a.img ? `background-image:url(${a.img})` : `background-image:${FIELD_ART}`; };
+const clFmt = n => n >= 10000 ? (n / 1000).toFixed(1) + 'k' : n >= 1000 ? Math.round(n).toLocaleString('en-US') : n.toFixed(1);
+const clAway = c => { const a = clArt(c); return a.lat != null && placePos ? Math.round(meters(placePos, [a.lat, a.lon]) / 1000) : null; };
+cl.sort = 'rank'; cl.q = '';
+const CF_SORTS = [['rank', 'Rank'], ['members', 'Members'], ['near', 'Near me']];
+function cfSorted() {
+  const q = cl.q.trim().toLowerCase();
+  const list = cl.data.clubs.filter(c => (cl.area === 'All' || c.area === cl.area) && (!q || `${c.name} ${c.en} ${c.area}`.toLowerCase().includes(q)));
+  if (cl.sort === 'members') list.sort((a, b) => b.members - a.members || a.rank - b.rank);
+  else if (cl.sort === 'near') list.sort((a, b) => (clAway(a) ?? 1e9) - (clAway(b) ?? 1e9) || a.rank - b.rank);
+  else list.sort((a, b) => a.rank - b.rank);
+  return list;
+}
+function cfDraw() {
+  const areas = ['All', 'Bangkok', 'Chonburi'];
+  $('cfChips').innerHTML = areas.map(a => `<button type="button" role="radio" aria-checked="${cl.area === a}" data-a="${a}">${a}</button>`).join('');
+  $('cfSort').innerHTML = CF_SORTS.map(t => `<button role="tab" data-s="${t[0]}" aria-selected="${cl.sort === t[0]}">${t[1]}</button>`).join('');
+  const list = cfSorted();
+  $('cfList').innerHTML = list.length ? list.map((c, i) => {
+    const away = cl.sort === 'near' ? clAway(c) : null;
+    return `<article class="cc" style="--c:${c.color};--i:${i}"><button class="cc-open" data-open="${c.id}" aria-label="Open ${escHtml(c.en)}">`
+      + `<div class="cc-img" style="${clBg(c)}"><span class="cc-pill">${escHtml(c.area)}</span><span class="cc-rank">#${c.rank}</span></div>`
+      + `<div class="cc-b"><h3>${escHtml(c.name)}</h3><p class="cc-en">${escHtml(c.en)}${away != null ? ` · ${away} km away` : ''}</p><p class="cc-d">${escHtml(clArt(c).desc)}</p>`
+      + `<div class="cc-stats"><div><b class="num">${c.members}</b><span>member${c.members === 1 ? '' : 's'}</span></div><div><b class="num">${clFmt(c.km)}</b><span>km this month</span></div><div><b class="num">${clFmt(c.total || 0)}</b><span>km total</span></div></div></div></button>`
+      + `<button class="cc-join${c.joined ? ' on' : ''}" data-join="${c.id}"${c.joined ? ' disabled' : ''}>${c.joined ? 'Joined' : 'Join club'}</button></article>`;
+  }).join('') : '<div class="cp-none">No club matches.<br>Try another name or area.</div>';
+}
+function cfOpen() {
+  if (!cl.data) return;
+  cl.area = 'All'; cl.q = ''; cl.sort = 'rank'; $('cfSearch').value = '';
+  cfDraw(); $('cfPage').hidden = false; $('cfPage').scrollTop = 0;
+}
+function pagesHide() { $('cfPage').hidden = true; $('cdPage').hidden = true; }
+let cd = { id: '', tab: 'today' };
+function cdDraw() {
+  const c = cl.data && cl.data.clubs.find(x => x.id === cd.id); if (!c) return;
+  const a = clArt(c), faces = c.faces || [], more = c.members - faces.length;     // an older server has no faces/today/total yet
+  const tab = cd.tab === 'chat'
+    ? (c.joined ? '<div class="cd-card cd-lock">Your club chat is on the Club tab.<br><button class="cl-cta" id="cdChat" style="margin-top:12px">Open chat</button></div>'
+                : '<div class="cd-card cd-lock">Join this club to chat with its runners.</div>')
+    : `<div class="cd-card"><div class="cd-today">Today<b class="num">${clFmt(c.today || 0)} km</b></div>`
+      + (faces.length ? `<div class="cd-faces">${faces.map(n => `<span class="cl-av" title="${escHtml(n)}">${escHtml([...n][0] || '?')}</span>`).join('')}${more > 0 ? `<span class="cd-more">+${more}</span>` : ''}</div>` : '')
+      + `<div class="cd-stats"><div><b class="num">#${c.rank}</b><span>club rank</span></div><div><b class="num">${clFmt(c.km)}</b><span>km this month</span></div><div><b class="num">${clFmt(c.total || 0)}</b><span>km total</span></div></div></div>`;
+  $('cdBody').innerHTML = `<div style="--c:${c.color};display:flex;flex-direction:column;gap:12px">`
+    + `<div class="cd-hero" style="${clBg(c)}"><span class="cc-pill">${escHtml(c.area)}</span></div>`
+    + `<div><h1 class="cd-h1">${escHtml(c.name)}</h1><p class="cd-sub">${escHtml(c.en)} · ${c.members} member${c.members === 1 ? '' : 's'}</p></div><p class="cd-desc">${escHtml(a.desc)}</p>`
+    + `<div class="cd-tabs" role="tablist"><button role="tab" data-t="today" aria-selected="${cd.tab === 'today'}">Today</button><button role="tab" data-t="chat" aria-selected="${cd.tab === 'chat'}">Chat</button></div>${tab}`
+    + `<button class="cl-cta" id="cdJoin">${c.joined ? 'Open my club' : 'Join club'}</button>${a.credit ? `<p class="cd-credit">${escHtml(a.credit)}</p>` : ''}</div>`;
+}
+function cdOpen(id) { cd = { id, tab: 'today' }; cdDraw(); $('cdPage').hidden = false; $('cdPage').scrollTop = 0; }
+$('cfSearch').addEventListener('input', e => { cl.q = e.target.value; cfDraw(); });
+$('cfBack').onclick = () => pagesHide();
+$('cdBack').onclick = () => { $('cdPage').hidden = true; cfDraw(); };
+$('cdBody').addEventListener('click', e => {
+  const t = e.target.closest('.cd-tabs button[data-t]'); if (t) { cd.tab = t.dataset.t; cdDraw(); return; }
+  if (e.target.closest('#cdChat')) { pagesHide(); cl.tab = 'chat'; clDraw(); return; }
+  if (e.target.closest('#cdJoin')) { const c = cl.data.clubs.find(x => x.id === cd.id); if (c && c.joined) pagesHide(); else clJoin(cd.id); }
+});
+async function clJoin(id) {
+  const target = cl.data.clubs.find(c => c.id === id), cur = clMine();
+  if (!target || (cur && cur.id === id)) return;
+  if (cur && !confirm(`Switch to ${target.name}? You will leave ${cur.name}.`)) return;
+  try {
+    const r = await postJSON('/api/clubs/join', { id });
+    if (r.status === 409) { pagesHide(); toast('Set your name first, then join'); openProfile(); return; }
+    if (!r.ok) return toast('Could not join the club');
+    cl.data = await r.json(); cl.msgs = []; cl.last = 0; cl.tab = 'chat'; qEnterClub = true;
+    pagesHide(); toast(`Joined ${target.name}`); clDraw();
+  } catch { toast('Could not join the club'); }
+}
+$('clBody').addEventListener('click', async e => {
+  if (e.target.closest('#clFind')) { cfOpen(); return; }
+  if (e.target.closest('#clRetry')) return renderClub();
+  if (e.target.closest('#clLeave')) {
+    const mine = clMine(); if (!mine || !confirm(`Leave ${mine.name}? Your chat and ranking spot go with it.`)) return;
+    try { const r = await postJSON('/api/clubs/leave', {}); if (r.ok) { cl.data = await r.json(); cl.msgs = []; cl.last = 0; clDraw(); toast('You left the club'); } } catch { toast('Could not leave the club'); }
+    return;
+  }
+  const t = e.target.closest('.cl-seg button[data-t]'); if (t) { cl.tab = t.dataset.t; $('clBody').querySelectorAll('.cl-seg button').forEach(b => b.setAttribute('aria-selected', String(b === t))); clSection(); }
+});
+$('clBody').addEventListener('submit', e => {
+  if (e.target.id !== 'clSend') return;
+  e.preventDefault(); const i = $('clText'), v = i.value.trim(); if (!v) return; i.value = ''; clSend(v);
+});
+$('cfChips').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) { cl.area = b.dataset.a; cfDraw(); } });
+$('cfSort').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  cl.sort = b.dataset.s;
+  if (cl.sort === 'near' && !placePos) { locateHere(); toast('Allow location to sort by distance'); }
+  cfDraw();
+});
+$('cfList').addEventListener('click', e => {
+  const o = e.target.closest('button[data-open]'); if (o) return cdOpen(o.dataset.open);
+  const j = e.target.closest('button[data-join]'); if (j && !j.disabled) clJoin(j.dataset.join);
+});
+
+// ---- Ranks: earned from this month's km (walks that started this month, Thailand time); they reset on the 1st at 00:00, like the leaderboard ----
+const RANKS = [
+  { name: 'Bronze',   min: 0,   c: ['#f3d2ac', '#c98a54', '#7d4f2a'] },
+  { name: 'Silver',   min: 10, c: ['#f2f4f3', '#b9c0bd', '#6f7975'] },
+  { name: 'Gold',     min: 40, c: ['#fff1a8', '#e8b923', '#94690a'] },
+  { name: 'Platinum', min: 100, c: ['#eafafa', '#8fd0d4', '#3f8a90'] },
+  { name: 'Diamond',  min: 200, c: ['#e3f5ff', '#62bdfb', '#2b6fc4'] },
+  { name: 'Legend',   min: 400, c: ['#f6dcff', '#b46be8', '#6226ad'] },
+];
+function rankIndex(km) { let i = 0; RANKS.forEach((r, k) => { if (km >= r.min) i = k; }); return i; }
+let badgeN = 0;
+function rankBadge(i, small = false) {                    // shield + paw (+ laurel and name ribbon on the big one)
+  const r = RANKS[i], [lt, md, dk] = r.c, id = 'rb' + (badgeN++);
+  const leaf = (x, y, a) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="11" transform="rotate(${a} ${x} ${y})"/>`;
+  const laurel = small ? '' : `<g fill="${md}" opacity=".9">`
+    + [[24,138,-28],[15,118,-10],[13,98,6],[16,78,22],[24,58,38]].map(l => leaf(...l)).join('')
+    + [[176,138,28],[185,118,10],[187,98,-6],[184,78,-22],[176,58,-38]].map(l => leaf(...l)).join('') + '</g>';
+  const ribbon = small ? '' : `<path d="M44 150H156L168 166L156 182H44L32 166Z" fill="${dk}"/>`
+    + `<text x="100" y="173" text-anchor="middle" textLength="${Math.min(104, r.name.length * 14)}" lengthAdjust="spacingAndGlyphs" fill="#fff" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="17">${r.name.toUpperCase()}</text>`;
+  return `<svg viewBox="${small ? '26 6 148 188' : '0 0 200 200'}" role="img" aria-label="${r.name}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">`
+    + `<stop offset="0" stop-color="${lt}"/><stop offset=".5" stop-color="${md}"/><stop offset="1" stop-color="${dk}"/></linearGradient></defs>`
+    + laurel
+    + `<path d="M100 10L170 36V92C170 138 140 172 100 190C60 172 30 138 30 92V36Z" fill="url(#${id})" stroke="${dk}" stroke-width="4" stroke-linejoin="round"/>`
+    + `<path d="M100 22L158 44V92C158 130 133 160 100 176C67 160 42 130 42 92V44Z" fill="${lt}" opacity=".35"/>`
+    + `<g fill="${dk}"><ellipse cx="100" cy="112" rx="21" ry="17"/><circle cx="73" cy="88" r="8"/><circle cx="89" cy="73" r="8.5"/><circle cx="111" cy="73" r="8.5"/><circle cx="127" cy="88" r="8"/></g>`
+    + ribbon + '</svg>';
+}
+const TZ_OFFSET = 7 * 3600;                               // same month boundary as the server: the 1st at 00:00 in UTC+7
+const monthStart = (t, plus = 0) => { const d = new Date((t + TZ_OFFSET) * 1000); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + plus, 1) / 1000 - TZ_OFFSET; };
+const nextReset = () => monthStart(Date.now() / 1000, 1);
+const monthKm = () => { const from = monthStart(Date.now() / 1000); return walks.filter(w => w.start >= from).reduce((a, w) => a + (w.distance || 0), 0) / 1000; };
+// Level (lifetime, game-style) comes from experience: 10 XP per km and 20 XP for each run of 500 m or more, from every saved run, plus the XP of finished quests.
+// Rank (this month) comes from distance only. Level n starts at 50 * n * (n - 1) XP: LV 2 at 100, LV 3 at 300, LV 4 at 600 ...
+const xpOf = list => list.reduce((a, w) => a + Math.round((w.distance || 0) / 100) + ((w.distance || 0) >= 500 ? 20 : 0), 0);
+const lvlAt = xp => Math.floor((1 + Math.sqrt(1 + xp / 12.5)) / 2);
+const lvlMin = n => 50 * n * (n - 1);
+const fmtKm = v => (Math.floor(v * 10) / 10).toFixed(1);   // floor, so "next rank in X km" never rounds up past the real number
+function renderRank() {
+  const km = monthKm();
+  const i = rankIndex(km), r = RANKS[i], nx = RANKS[i + 1];
+  $('hmBadge').innerHTML = rankBadge(i, true);
+  $('hmRankName').textContent = r.name;
+  $('hmTotal').textContent = fmtKm(km) + ' km';
+  const xp = xpOf(walks) + qxXp(), L = lvlAt(xp), lo = lvlMin(L), hi = lvlMin(L + 1), p = (xp - lo) / (hi - lo);   // the mascot's level: lifetime XP, never resets
+  $('hmLv').textContent = 'LV ' + L;
+  $('hmXpBar').style.setProperty('--p', p);
+  $('hmXpBar').setAttribute('aria-valuenow', Math.round(p * 100));
+  $('hmXpTxt').textContent = `${xp - lo} / ${hi - lo} XP`;
+  $('hmXpLeft').textContent = `อีก ${hi - xp} XP ถึง LV ${L + 1}`;
+  if ($('rankView').hidden) return;
+  const into = km - r.min, span = nx ? nx.min - r.min : 0, pct = nx ? Math.min(100, Math.floor(into / span * 100)) : 100;
+  $('rkHero').innerHTML = rankBadge(i);
+  $('rkTier').textContent = fmtKm(km);
+  $('rkFill').style.width = pct + '%';
+  $('rkBar').setAttribute('aria-valuenow', pct);
+  $('rkPct').textContent = pct + '%';
+  $('rkNext').textContent = nx ? `แรงค์ถัดไป ${nx.name} อีก ${fmtKm(Math.max(0, nx.min - km))} km` : 'คุณอยู่แรงค์สูงสุดแล้ว!';
+  $('rkTotal').textContent = (walks.reduce((a, w) => a + (w.distance || 0), 0) / 1000).toFixed(1) + ' km';
+}
+
+// ---- Leaderboard: world / country / district / club, by total km. Needs a saved profile name (opt-in). ----
+const LB_SCOPES = [['world', 'โลก'], ['country', 'ประเทศ'], ['district', 'เขต'], ['club', 'คลับ']];
+const COUNTRIES = ['TH', 'SG', 'MY', 'VN', 'LA', 'KH', 'MM', 'ID', 'PH', 'JP', 'KR', 'CN', 'TW', 'HK', 'IN', 'AU', 'NZ', 'GB', 'US', 'CA', 'DE', 'FR'];
+const countryName = c => { try { return new Intl.DisplayNames(['th'], { type: 'region' }).of(c) || c; } catch { return c; } };
+const escHtml = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let lbScope = store.get('lbScope', 'world'), lbSeq = 0, lbProfile = null;
+if (!LB_SCOPES.some(x => x[0] === lbScope)) lbScope = 'world';
+// the profile picture, in a frame ringed with the runner's rank colour. The player's own mascot goes in p.avatar later;
+// until then you get the panda and everyone else the first letter of their name.
+function avatarHTML(p, tier) {
+  const src = p.avatar || (p.me ? 'img/panda-think.webp' : '');
+  const inner = src ? `<img class="lb-av" src="${escHtml(src)}" alt="">` : `<span class="lb-av" aria-hidden="true">${escHtml([...p.name][0] || '?')}</span>`;
+  return `<span class="lb-frame" style="--ring:${RANKS[tier].c[1]}">${inner}</span>`;
+}
+function lbTabs() {
+  $('lbTabs').innerHTML = LB_SCOPES.map(([k, t]) => `<button role="tab" data-s="${k}" aria-selected="${k === lbScope}">${t}</button>`).join('');
+}
+function lbMsg(text, btn) {
+  $('lbList').innerHTML = `<li class="lb-msg">${text}${btn ? `<br><button data-act="${btn[0]}">${btn[1]}</button>` : ''}</li>`;
+}
+async function lbLoad() {
+  const seq = ++lbSeq;
+  lbTabs(); $('lbSub').textContent = ''; lbMsg('กำลังโหลด…');
+  let d;
+  try {
+    const r = await api('/api/leaderboard?scope=' + lbScope);
+    if (seq !== lbSeq) return;
+    if (r.status === 404) return lbMsg('อันดับใช้ได้เมื่อเชื่อมกับเซิร์ฟเวอร์คลาวด์เท่านั้น');
+    if (!r.ok) throw new Error(r.status);
+    d = await r.json();
+  } catch { if (seq === lbSeq) lbMsg('โหลดอันดับไม่ได้', ['retry', 'ลองอีกครั้ง']); return; }
+  if (seq !== lbSeq) return;
+  const need = { profile: 'ตั้งชื่อนักวิ่งของคุณเพื่อเข้าร่วมอันดับ', country: 'ใส่ประเทศของคุณเพื่อดูอันดับในประเทศ', district: 'ใส่เขต / อำเภอของคุณเพื่อดูอันดับในพื้นที่', club: 'ใส่ชื่อคลับของคุณเพื่อดูอันดับในคลับ' };
+  if (d.needs) return lbMsg(need[d.needs], ['profile', d.needs === 'profile' ? 'ตั้งชื่อ' : 'แก้โปรไฟล์']);
+  const where = { world: 'ทั่วโลก', country: countryName(d.label), district: d.label, club: d.label }[d.scope];
+  $('lbSub').innerHTML = `${escHtml(where)} · ${d.count} คน · รีเซ็ตใน <b class="num" data-cd>--:--:--</b>`;
+  const row = r => { const t = rankIndex(r.km); return `<li class="lb-row${r.me ? ' me' : ''}"><span class="lb-pos num">${r.rank}</span><span class="lb-tier">${rankBadge(t, true)}</span>${avatarHTML(r, t)}`
+    + `<span class="lb-name"><b>${escHtml(r.name)}</b><small>LV ${r.me ? lvlAt(xpOf(walks) + qxXp()) : (r.lv || 1)}</small></span><span class="lb-km num">${r.km.toFixed(1)} <small>km</small></span></li>`; };
+  $('lbList').innerHTML = d.rows.map(row).join('')
+    + (d.me && d.me.rank > d.rows.length ? '<li class="lb-gap" aria-hidden="true">⋮</li>' + row(d.me) : '')
+    + (d.listed ? '' : '<li class="lb-msg lb-hint">คนอื่นยังมองไม่เห็นคุณ · <button data-act="profile">ตั้งชื่อ</button></li>');
+  tickReset();
+}
+$('lbTabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]');
+  if (!b || b.dataset.s === lbScope) return;
+  lbScope = b.dataset.s; store.set('lbScope', lbScope); lbLoad();
+});
+$('lbList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  if (b.dataset.act === 'retry') lbLoad(); else openProfile();
+});
+$('lbEdit').onclick = () => openProfile();
+
+async function openProfile() {
+  const sel = $('pfCountry');
+  if (!sel.options.length) sel.innerHTML = '<option value="">ไม่ระบุ</option>' + COUNTRIES.map(c => `<option value="${c}">${escHtml(countryName(c))}</option>`).join('');
+  $('pfErr').textContent = '';
+  let pr = { name: '', country: '', district: '', club: '' };
+  try { const r = await api('/api/profile'); if (r.ok) pr = await r.json(); else if (r.status === 404) return toast('ต้องเชื่อมกับเซิร์ฟเวอร์คลาวด์ก่อน'); } catch { return toast('โหลดโปรไฟล์ไม่ได้'); }
+  if (!pr.name) { const me = store.get('onb:' + session.email); if (me && me.name) pr.name = me.name; }   // from the first-run quiz
+  if (!pr.country) { const g = (navigator.language || '').split('-')[1]; if (g && COUNTRIES.includes(g.toUpperCase())) pr.country = g.toUpperCase(); }
+  $('pfName').value = pr.name; sel.value = pr.country; $('pfDistrict').value = pr.district; $('pfClubLine').textContent = pr.club ? pr.club + ' · เปลี่ยนได้ที่แท็บ Club' : 'ยังไม่ได้เข้าคลับ · เลือกได้ที่แท็บ Club';
+  if (!$('profileDlg').open) $('profileDlg').showModal();
+}
+$('pfClose').onclick = () => $('profileDlg').close();
+$('profileDlg').addEventListener('click', e => { if (e.target === $('profileDlg')) $('profileDlg').close(); });
+$('pfForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('pfName').value.trim();
+  if (!name) { $('pfErr').textContent = 'กรุณาใส่ชื่อ'; $('pfName').focus(); return; }
+  $('pfSave').disabled = true;
+  try {
+    const r = await postJSON('/api/profile', { name, country: $('pfCountry').value, district: $('pfDistrict').value });
+    if (!r.ok) throw new Error(r.status);
+    $('profileDlg').close(); toast('บันทึกโปรไฟล์แล้ว'); lbLoad();
+  } catch { $('pfErr').textContent = 'บันทึกไม่ได้ · ลองอีกครั้ง'; }
+  $('pfSave').disabled = false;
+});
+
+let rankOpen = false, rkTimer = 0, rkEnds = 0;
+function tickReset() {                                    // the countdown to the 1st on the rank card and the leaderboard
+  if (!rankOpen) { clearInterval(rkTimer); rkTimer = 0; return; }
+  const left = Math.max(0, Math.ceil(nextReset() - Date.now() / 1000)), z = n => String(n).padStart(2, '0');
+  const days = Math.floor(left / 86400), r = left % 86400;
+  const t = `${days ? days + ' วัน ' : ''}${z(Math.floor(r / 3600))}:${z(Math.floor(r % 3600 / 60))}:${z(r % 60)}`;
+  for (const el of $('rankView').querySelectorAll('[data-cd]')) el.textContent = t;
+  if (Date.now() / 1000 >= rkEnds) { rkEnds = nextReset(); renderRank(); lbLoad(); }   // a new month began while the screen was open
+}
+function setRank(open) {
+  rankOpen = open; updateTabs();
+  if (!open) return;
+  renderRank(); $('rankView').scrollTop = 0; lbLoad();
+  rkEnds = nextReset(); tickReset();
+  if (!rkTimer) rkTimer = setInterval(tickReset, 1000);
+}
+$('hmRank').onclick = () => setRank(true);
+$('rkBack').onclick = () => setRank(false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && rankOpen) setRank(false); });
+
 // total distance and the last 7 days (today = the dark bar), from the account's walks
 function renderHome() {
-  const total = walks.reduce((a, w) => a + (w.distance || 0), 0);
-  $('hmTotal').textContent = (total / 1000).toFixed(1) + ' km';
+  qxRender();
+  const me = session && store.get('onb:' + session.email);
+  $('hmHello').textContent = me && me.name ? `สวัสดี, ${me.name}!` : 'สวัสดี, นักวิ่ง!';
+  { const d = qDate(Date.now() / 1000); $('hmDate').textContent = `${['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'][(d.getUTCDay() + 6) % 7]}ที่ ${d.getUTCDate()} ${TH_MONTHS[d.getUTCMonth()]}`; }
+  renderRank();
   const day0 = new Date(); day0.setHours(0, 0, 0, 0);
   const days = [];
   for (let i = 6; i >= 0; i--) {
@@ -1811,13 +3636,155 @@ function renderHome() {
     const m = walks.filter(w => w.start >= from && w.start < to).reduce((a, w) => a + (w.distance || 0), 0);
     days.push({ d, m, today: i === 0 });
   }
-  $('hmToday').textContent = (days[6].m / 1000).toFixed(1) + ' km';
-  const max = Math.max(...days.map(x => x.m), 1);
-  const names = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
-  const best = days.reduce((m, x) => x.m > m ? x.m : m, 0);
-  $('hmBars').innerHTML = days.map(x => `<div class="hm-bar${x.today ? ' today' : x.m && x.m === best ? ' best' : ''}" title="${(x.m / 1000).toFixed(2)} km">`
-    + `<i style="height:${Math.max(8, Math.round(x.m / max * 80))}px"></i><small>${names[x.d.getDay()]}</small></div>`).join('');
+  renderActivity();
 }
+
+// ---- Activity chart: km per day (week, month) or per month (year), this period vs the one before ----
+let actPeriod = 'week', actOffset = 0, actCompare = true, actDrawn = '';
+const TH_DAYS = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const PERIOD_NOW = { week: 'สัปดาห์นี้', month: 'เดือนนี้', year: 'ปีนี้' };
+const PERIOD_PREV = { week: 'สัปดาห์ก่อน', month: 'เดือนก่อน', year: 'ปีก่อน' };
+// buckets of one period: [{from, to, tick, name}], from/to in epoch seconds
+function periodBuckets(period, offset) {
+  const now = new Date(), b = [];
+  if (period === 'week') {
+    const s = new Date(now); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - ((s.getDay() + 6) % 7) + offset * 7);   // Monday
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(s); d.setDate(s.getDate() + i); const e = new Date(d); e.setDate(d.getDate() + 1);
+      b.push({ from: d / 1000, to: e / 1000, tick: TH_DAYS[i], name: d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }) });
+    }
+    const last = new Date(s); last.setDate(s.getDate() + 6);
+    const f = d => d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+    return { b, label: offset === 0 ? 'สัปดาห์นี้' : `${f(s)} – ${f(last)}` };
+  }
+  if (period === 'month') {
+    const s = new Date(now.getFullYear(), now.getMonth() + offset, 1), n = new Date(s.getFullYear(), s.getMonth() + 1, 0).getDate();
+    for (let i = 1; i <= n; i++) {
+      const d = new Date(s.getFullYear(), s.getMonth(), i), e = new Date(s.getFullYear(), s.getMonth(), i + 1);
+      b.push({ from: d / 1000, to: e / 1000, tick: [1, 8, 15, 22, 29].includes(i) ? String(i) : '', name: d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) });
+    }
+    return { b, label: s.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' }) };
+  }
+  const y = now.getFullYear() + offset;
+  for (let m = 0; m < 12; m++) {
+    const d = new Date(y, m, 1), e = new Date(y, m + 1, 1);
+    b.push({ from: d / 1000, to: e / 1000, tick: TH_MONTHS[m], name: d.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' }) });
+  }
+  return { b, label: 'พ.ศ. ' + (y + 543) };
+}
+const kmIn = (from, to) => walks.filter(w => w.start >= from && w.start < to).reduce((a, w) => a + (w.distance || 0), 0) / 1000;
+// smooth line through points without overshooting below zero (monotone cubic, Fritsch-Carlson)
+function smoothPath(pts) {
+  if (pts.length < 2) return pts.length ? `M${pts[0][0]},${pts[0][1]}` : '';
+  const n = pts.length, dx = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; m[i] = (pts[i + 1][1] - pts[i][1]) / dx[i]; }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) { t[i] = t[i + 1] = 0; continue; }
+    const a = t[i] / m[i], c = t[i + 1] / m[i], h = a * a + c * c;
+    if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * c * m[i]; }
+  }
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += ` C${(pts[i][0] + h).toFixed(1)},${(pts[i][1] + h * t[i]).toFixed(1)} ${(pts[i + 1][0] - h).toFixed(1)},${(pts[i + 1][1] - h * t[i + 1]).toFixed(1)} ${pts[i + 1][0].toFixed(1)},${pts[i + 1][1].toFixed(1)}`;
+  }
+  return d;
+}
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e;
+}
+function renderActivity() {
+  const cur = periodBuckets(actPeriod, actOffset), prev = periodBuckets(actPeriod, actOffset - 1);
+  const nowS = Date.now() / 1000;
+  const nowVals = cur.b.map(x => x.from > nowS ? null : kmIn(x.from, x.to));        // future days aren't drawn
+  const prevVals = prev.b.map(x => kmIn(x.from, x.to));
+  const shown = nowVals.filter(v => v != null).length;
+  // headline: this period's km, against the same stretch of the period before
+  const total = nowVals.reduce((a, v) => a + (v || 0), 0);
+  const prevSame = prevVals.slice(0, Math.max(shown, 1)).reduce((a, v) => a + v, 0);
+  $('acTotal').textContent = total.toFixed(1);
+  const pct = prevSame > 0 ? Math.round((total - prevSame) / prevSame * 100) : null;
+  $('acDelta').innerHTML = pct == null ? (total > 0 ? `ไม่มีข้อมูล${PERIOD_PREV[actPeriod]}ให้เทียบ` : '')
+    : `<b class="${pct < 0 ? 'down' : ''}">${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}%</b> เทียบช่วงเดียวกัน${PERIOD_PREV[actPeriod]}`;
+  $('acLabel').textContent = cur.label;
+  $('acNext').disabled = actOffset >= 0;
+  $('acNowName').textContent = actOffset === 0 ? PERIOD_NOW[actPeriod] : 'ช่วงนี้';
+  $('acPrevName').textContent = PERIOD_PREV[actPeriod];
+  $('acCmp').setAttribute('aria-pressed', String(actCompare));
+  for (const b of document.querySelectorAll('.ac-seg button')) b.setAttribute('aria-selected', String(b.dataset.p === actPeriod));
+
+  const wrap = $('acChart');
+  const W = Math.max(240, Math.round(wrap.clientWidth || 300)), H = 176, L = 34, R = 14, T = 16, B = 22;
+  const n = cur.b.length;
+  const max = niceMax(Math.max(0.5, ...nowVals.map(v => v || 0), ...(actCompare ? prevVals : [])) * 1.08);
+  const x = i => L + (n === 1 ? 0 : i / (n - 1)) * (W - L - R);
+  const y = v => T + (1 - v / max) * (H - T - B);
+  let g = '';
+  for (let k = 0; k <= 4; k++) {                                        // y axis: 5 lines, km
+    const v = max * k / 4, yy = y(v).toFixed(1);
+    g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}"/><text class="tick" x="${L - 6}" y="${(+yy + 3.5).toFixed(1)}" text-anchor="end">${v >= 10 || v === 0 ? Math.round(v) : v.toFixed(1)}</text>`;
+  }
+  cur.b.forEach((bk, i) => { if (bk.tick) g += `<text class="tick" x="${x(i).toFixed(1)}" y="${H - 5}" text-anchor="middle">${bk.tick}</text>`; });
+  const nowPts = nowVals.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean);
+  const prevPts = prevVals.map((v, i) => [x(i), y(v)]);
+  const nowD = smoothPath(nowPts);
+  const area = nowPts.length > 1 ? `${nowD} L${nowPts[nowPts.length - 1][0].toFixed(1)},${y(0).toFixed(1)} L${nowPts[0][0].toFixed(1)},${y(0).toFixed(1)} Z` : '';
+  const head = nowPts[nowPts.length - 1];
+  const key = actPeriod + actOffset;
+  const draw = key !== actDrawn; actDrawn = key;                       // draw-in only when the period changes
+  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ระยะทาง${cur.label} ${total.toFixed(1)} กิโลเมตร">`
+    + `<defs><linearGradient id="acGrad" gradientUnits="userSpaceOnUse" x1="${L}" x2="${W - R}" y1="0" y2="0"><stop offset="0" stop-color="#68b437"/><stop offset="1" stop-color="#a6e85f"/></linearGradient>`
+    + `<linearGradient id="acFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8fd94f" stop-opacity=".28"/><stop offset="1" stop-color="#8fd94f" stop-opacity="0"/></linearGradient></defs>${g}`
+    + (actCompare ? `<path class="prev" d="${smoothPath(prevPts)}"/>` : '')
+    + (area ? `<path class="area" d="${area}"/>` : '')
+    + `<path class="now${draw ? ' draw' : ''}" id="acNow" d="${nowD}"/>`
+    + (head && actOffset === 0 ? `<circle class="head" cx="${head[0].toFixed(1)}" cy="${head[1].toFixed(1)}" r="4"/>` : '')
+    + `<line class="cross" id="acCross" y1="${T}" y2="${y(0)}" visibility="hidden"/>`
+    + `<circle class="dot-prev" id="acDotP" r="4.5" visibility="hidden"/><circle class="dot-now" id="acDotN" r="5" visibility="hidden"/></svg>`
+    + `<div class="ac-tip" id="acTip" hidden></div>`;
+  if (draw) { const p = $('acNow'); if (p.getTotalLength) p.style.setProperty('--len', p.getTotalLength().toFixed(0)); }
+
+  // touch / hover: the day (or month) under the finger, this period and the one before
+  const pick = e => {
+    const r = wrap.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - L) / (W - L - R) * (n - 1))));
+    const v = nowVals[i], pv = prevVals[i], cx = x(i);
+    $('acCross').setAttribute('x1', cx); $('acCross').setAttribute('x2', cx); $('acCross').setAttribute('visibility', 'visible');
+    const dn = $('acDotN'), dp = $('acDotP');
+    if (v != null) { dn.setAttribute('cx', cx); dn.setAttribute('cy', y(v)); dn.setAttribute('visibility', 'visible'); } else dn.setAttribute('visibility', 'hidden');
+    if (actCompare) { dp.setAttribute('cx', cx); dp.setAttribute('cy', y(pv)); dp.setAttribute('visibility', 'visible'); } else dp.setAttribute('visibility', 'hidden');
+    const tip = $('acTip'); tip.hidden = false;
+    tip.innerHTML = `${cur.b[i].name} · ${v == null ? '–' : v.toFixed(2) + ' km'}` + (actCompare ? `<small>${PERIOD_PREV[actPeriod]} ${pv.toFixed(2)} km</small>` : '');
+    tip.style.left = Math.min(Math.max(cx * r.width / W, 70), r.width - 70) + 'px';
+  };
+  const hide = () => { for (const id of ['acCross', 'acDotN', 'acDotP']) $(id).setAttribute('visibility', 'hidden'); $('acTip').hidden = true; };
+  let sx = null, sy = null;
+  wrap.onpointerdown = e => { sx = e.clientX; sy = e.clientY; pick(e); };
+  wrap.onpointermove = pick;
+  wrap.onpointerleave = hide;
+  wrap.onpointerup = e => {                                          // swipe sideways: earlier / later period
+    if (sx == null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { hide(); shiftActivity(dx > 0 ? -1 : 1); }
+  };
+}
+function shiftActivity(step) {
+  if (actOffset + step > 0) return;
+  actOffset += step;
+  renderActivity();
+}
+document.querySelector('.ac-seg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-p]'); if (!b || b.dataset.p === actPeriod) return;
+  actPeriod = b.dataset.p; actOffset = 0; renderActivity();
+});
+$('acPrev').onclick = () => shiftActivity(-1);
+$('acNext').onclick = () => shiftActivity(1);
+$('acCmp').onclick = () => { actCompare = !actCompare; actDrawn = ''; renderActivity(); };
 
 // ---- Home layout: the map card ends 12 px above the stats card (whose height changes with the watch panel) ----
 let expanded = false;
@@ -1840,7 +3807,9 @@ booted = true;                                            // from here on, scree
 // A sign-in from the days when the local PC server came first: it can't see the watch (which uses the
 // cloud), so sign in again, now to the cloud.
 if (session && session.base !== (FORCED_SERVER || CLOUD_SERVER)) { session = null; store.del('session'); }
-if (session) startApp(); else showAuth('welcome');        // signed in before: straight into the app, even offline
+if (session) startApp();
+else if (!store.get('introSeen') || params.has('intro')) showIntro();      // a first visit (or ?intro): the intro video, then sign-in
+else showAuth('welcome');        // signed in before: straight into the app, even offline
 setInterval(pollGarmin, 1000);
 setInterval(() => {
   if (document.hidden || !session) return;

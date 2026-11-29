@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เลิกวิ่งเพราะอะไร</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #173f2b;      /* the app's deep green, darkened one step */
+    --ink: #eef3d9;
+    --dim: #9db8a2;
+    --g1: #8fbb9c;          /* body and time */
+    --g2: #c3de67;          /* burnout, the app's lime */
+    --g3: #f08a3c;          /* no one to run with: the panda's fur */
+    --g4: #e6e2c4;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #0c1f15; }
+  body { display: grid; place-items: center; overflow: hidden; font-family: "Chakra Petch", sans-serif; color: var(--ink); }
+
+  .stage { position: relative; width: 1280px; height: 720px; flex: none; transform-origin: center; background: var(--ground);
+    padding: 30px 56px 26px; display: flex; flex-direction: column; }
+
+  .eyebrow { font-size: 15px; letter-spacing: .5px; color: var(--dim); }
+  h1 { margin-top: 2px; font-size: 44px; line-height: 1.15; font-weight: 700; font-style: italic; }
+  h1 em { font-style: italic; color: var(--g3); }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; }
+  .key { padding-bottom: 8px; font-size: 14px; color: var(--dim); display: flex; align-items: center; gap: 8px; }
+  .key svg { width: 16px; height: 16px; fill: var(--dim); }
+
+  .g20 { display: grid; grid-template-columns: repeat(20, 1fr); }
+  .nums { margin-top: 10px; align-items: end; }
+  .nums b { font-family: "Barlow Condensed", sans-serif; font-weight: 700; line-height: .82; letter-spacing: -1px; white-space: nowrap; }
+  .nums small { font-size: .42em; font-weight: 600; letter-spacing: 0; margin-left: 2px; }
+  .n1 { grid-column: 1 / 12; font-size: 108px; color: var(--g1); }
+  .n2 { grid-column: 12 / 17; font-size: 76px; color: var(--g2); }
+  .n3 { grid-column: 17 / 20; font-size: 56px; color: var(--g3); }
+  .n4 { grid-column: 20 / 21; font-size: 40px; color: var(--g4); }
+
+  .band { margin-top: 8px; grid-template-rows: repeat(5, 40px); grid-auto-flow: column; }
+  .band svg { width: 36px; height: 36px; place-self: center; }
+  .band .g1 { fill: var(--g1); } .band .g2 { fill: var(--g2); } .band .g3 { fill: var(--g3); } .band .g4 { fill: var(--g4); }
+  .band svg { animation: step .45s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 14ms); }
+  @keyframes step { from { opacity: 0; transform: translateY(10px) rotate(var(--r)) scale(.7); } to { opacity: 1; transform: translateY(0) rotate(var(--r)) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .band svg { animation: none; } }
+
+  .names { margin-top: 8px; font-size: 15.5px; line-height: 1.3; }
+  .names div { padding-right: 10px; }
+  .names .l1 { grid-column: 1 / 12; color: var(--g1); } .names .l2 { grid-column: 12 / 17; color: var(--g2); }
+  .names .l3 { grid-column: 17 / 20; color: var(--g3); font-weight: 600; } .names .l4 { grid-column: 20 / 21; color: var(--g4); padding: 0; }
+
+  .tie { grid-column: 17 / 20; height: 20px; margin: 4px 0 0; border: 2px solid var(--g3); border-top: 0; border-radius: 0 0 6px 6px; margin-inline: 14px; }
+
+  .low { margin-top: 0; flex: 1; padding-bottom: 34px; align-items: start; }
+  .c1 { grid-column: 1 / 10; padding-top: 10px; }
+  .c1 b { display: block; font: 700 68px/.9 "Barlow Condensed", sans-serif; letter-spacing: -1px; color: var(--ink); }
+  .c1 p { margin-top: 8px; font-size: 16.5px; line-height: 1.5; }
+  .panda { grid-column: 10 / 13; align-self: end; justify-self: center; width: 142px; height: auto; margin-bottom: -2px; }
+  .c2 { grid-column: 14 / 21; padding-top: 2px; font-size: 16.5px; line-height: 1.5; }
+  .c2 p { max-width: 430px; margin-left: auto; }
+  .c2 mark { background: none; color: var(--g3); font-weight: 600; }
+
+  .src { position: absolute; left: 56px; right: 56px; bottom: 20px; font-size: 12.5px; color: var(--dim); }
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <div class="eyebrow">ทำไมนักวิ่งถึงเลิก</div>
+  <div class="head"><h1>ใน 100 คนที่เลิกวิ่ง เขาเลิกเพราะ<em>อะไร</em></h1>
+  <div class="key"><svg viewBox="0 0 24 24"><use href="#paw"/></svg> 1 รอยเท้า = 1 คน</div></div>
+
+  <div class="g20 nums">
+    <b class="n1">55<small>%</small></b><b class="n2">25<small>%</small></b><b class="n3">15<small>%</small></b><b class="n4">5<small>%</small></b>
+  </div>
+  <div class="g20 band" id="band" aria-label="100 คนที่เลิกวิ่ง แบ่งตามเหตุผล"></div>
+  <div class="g20 names">
+    <div class="l1">ปัญหาด้านร่างกายและเวลา</div>
+    <div class="l2">ภาวะหมดไฟ &amp; ขาดแรงจูงใจ</div>
+    <div class="l3">ขาดการสนับสนุนทางสังคม</div>
+    <div class="l4">อื่นๆ</div>
+  </div>
+  <div class="g20"><div class="tie"></div></div>
+
+  <div class="g20 low">
+    <div class="c1"><b>34.5%</b><p>ของนักวิ่งมือใหม่เลิกวิ่งภายในปีแรก เพราะยังไม่มีกิจวัตรและเป้าหมาย</p></div>
+    <img class="panda" src="../docs/img/panda-think.webp" width="150" height="173" alt="">
+    <div class="c2"><p>การไม่มีเพื่อนวิ่งหรือกลุ่มชุมชน เป็น<mark>อุปสรรคทางจิตวิทยาที่สำคัญ</mark> ในการรักษาความต่อเนื่อง</p></div>
+  </div>
+
+  <div class="src">อ้างอิง: MDPI (1660-4601) · ScienceDaily (2018) · PMC8221526 · CITIUS Mag</div>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="paw" viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="5.6" ry="4.6"/><ellipse cx="4.6" cy="10.6" rx="2.3" ry="3"/><ellipse cx="9.2" cy="5.6" rx="2.3" ry="3.1"/><ellipse cx="14.8" cy="5.6" rx="2.3" ry="3.1"/><ellipse cx="19.4" cy="10.6" rx="2.3" ry="3"/></symbol>
+</svg>
+
+<script>
+  // 100 paw prints, filled column by column: 11 columns, 5, 3, 1 (55 / 25 / 15 / 5), left and right feet alternate
+  const band = document.getElementById('band');
+  for (let i = 0; i < 100; i++) {
+    const g = i < 55 ? 1 : i < 80 ? 2 : i < 95 ? 3 : 4;
+    const c = Math.floor(i / 5), r = i % 5;
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'g' + g);
+    s.style.setProperty('--r', ((c + r) % 2 ? 11 : -11) + 'deg');
+    s.style.setProperty('--i', c * 5 + r);
+    s.style.transform = `rotate(${(c + r) % 2 ? 11 : -11}deg)`;
+    s.innerHTML = '<use href="#paw"/>';
+    band.appendChild(s);
+  }
+  // fit the 1280x720 slide to any window
+  const stage = document.getElementById('stage');
+  const fit = () => { stage.style.transform = `scale(${Math.min(innerWidth / 1280, innerHeight / 720)})`; };
+  addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>
