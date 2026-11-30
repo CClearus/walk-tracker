@@ -1,4 +1,4 @@
-# Walk Tracker (web app + Garmin Venu 4 41mm)
+# RUNO
 
 Live app: **https://cclearus.github.io/walk-tracker/**
 
